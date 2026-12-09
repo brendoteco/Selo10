@@ -11749,6 +11749,7 @@
                 endereco: AppState.deliveryType === 'delivery' ? (endereco || '') : (CONFIG.endereco || '')
             },
             pagamento: AppState.selectedPayment || 'dinheiro',
+            vp: (AppState.selectedPayment === 'dinheiro' && document.getElementById('valorPago')) ? (parseFloat(document.getElementById('valorPago').value) || 0) : 0,
             taxa: (AppState.deliveryType === 'delivery' && AppState.taxaEntrega) ? AppState.taxaEntrega : 0,
             quadra: AppState.quadraEntrega || '',
             obs: obsTexto,
@@ -11768,6 +11769,7 @@
                 tipo: AppState.deliveryType === 'delivery' ? 'entrega' : 'retirada',
                 endereco: (AppState.deliveryType === 'delivery') ? (endereco || '') : '',
                 pagamento: payload.pagamento,
+                valorPago: payload.vp || 0,
                 itens: payload.itens,
                 subtotal: AppState.totalPedido,
                 total: payload.total,
