@@ -1522,6 +1522,12 @@
         
         /* Categories */
         .categories {
+            /* Fica fixa abaixo do cabeçalho ao rolar, para as abas
+               nunca sumirem atrás do banner ou do topo da página. */
+            position: sticky;
+            top: 78px;
+            z-index: 900;
+            background: var(--bg);
             display: flex;
             gap: 12px;
             overflow-x: auto;
@@ -8086,6 +8092,24 @@
         </div>
     </div>
 
+    <!-- ==========================================
+         CONFIRMAÇÃO DENTRO DO SITE (genérica)
+         Substitui a caixinha confirm() do navegador,
+         que não aparece em alguns navegadores/celulares
+         e fazia ações como remover item do carrinho
+         parecerem não responder.
+         ========================================== -->
+    <div class="confirmacao-overlay" id="confirmGenericoOverlay" role="dialog" aria-modal="true">
+        <div class="confirmacao-box" style="max-width: 380px;">
+            <h2 id="confirmGenericoTitulo" style="margin: 0 0 8px;">Confirmar</h2>
+            <p id="confirmGenericoTexto" style="margin: 0; color: var(--text-muted); line-height: 1.6;"></p>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn-confirmar" id="confirmGenericoSim" style="flex: 1;">Sim</button>
+                <button class="btn-editar-pedido" id="confirmGenericoNao" style="flex: 1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
     <div class="confirmacao-overlay" id="confirmacaoOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmacaoTitle">
         <div class="confirmacao-box">
             <h2 id="confirmacaoTitle"><i class="fab fa-whatsapp"></i> Confirmar Pedido</h2>
@@ -8424,7 +8448,7 @@
     let cardapioVersao = '';
     let configBordasVersao = '';
         let configTaxasVersao = '';
-    const cardapioPronto = fetch('cardapio.json')
+    const cardapioPronto = fetch('cardapio.json?v=' + Date.now(), { cache: 'no-store' })
         .then(function (resposta) {
             if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
             return resposta.json();
@@ -8582,7 +8606,7 @@
     // Começa com a cópia embutida (o checkout nunca fica sem tabela)
     // e tenta atualizar com o config.json publicado.
     aplicarTaxasEntrega(TAXAS_ENTREGA_FALLBACK);
-    fetch('config.json')
+    fetch('config.json?v=' + Date.now(), { cache: 'no-store' })
         .then(function (resposta) {
             if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
             return resposta.json();
@@ -10913,31 +10937,64 @@
     }
 
     function updateQty(index, change) {
-        AppState.cart[index].qty += change;
-        if (AppState.cart[index].qty <= 0) {
-            // Se o cliente cancelar a remoção, a quantidade volta para 1
-            // em vez de deixar o item parado no carrinho com 0 e R$ 0,00.
-            if (!confirmRemoveItem(index)) {
-                AppState.cart[index].qty = 1;
-                saveCart();
-                renderCart();
-            }
+        if (!AppState.cart[index]) return;
+        if (AppState.cart[index].qty + change <= 0) {
+            // Pergunta dentro do site; se o cliente cancelar,
+            // a quantidade continua em 1.
+            confirmRemoveItem(index).then(function (confirmado) {
+                if (!confirmado) renderCart();
+            });
             return;
         }
+        AppState.cart[index].qty += change;
         saveCart();
         renderCart();
     }
 
+    // ==========================================
+    // CONFIRMAÇÃO DENTRO DO SITE
+    // A caixinha confirm() do navegador não aparece em
+    // alguns navegadores/celulares, então ações que
+    // dependiam dela pareciam não responder. Esta função
+    // mostra a pergunta dentro do site e devolve
+    // true/false quando o cliente toca num botão.
+    // ==========================================
+    function pedirConfirmacao(titulo, texto, textoBotao) {
+        return new Promise(function (resolve) {
+            var overlay = document.getElementById('confirmGenericoOverlay');
+            var btnSim = document.getElementById('confirmGenericoSim');
+            var btnNao = document.getElementById('confirmGenericoNao');
+            if (!overlay || !btnSim || !btnNao) { resolve(false); return; }
+            document.getElementById('confirmGenericoTitulo').textContent = titulo;
+            document.getElementById('confirmGenericoTexto').textContent = texto;
+            btnSim.textContent = textoBotao || 'Sim';
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            var done = function (v) {
+                overlay.classList.remove('active');
+                document.body.style.overflow = (document.getElementById('cartSidebar') && document.getElementById('cartSidebar').classList.contains('active')) ? 'hidden' : '';
+                btnSim.onclick = null;
+                btnNao.onclick = null;
+                overlay.onclick = null;
+                resolve(v);
+            };
+            btnSim.onclick = function () { done(true); };
+            btnNao.onclick = function () { done(false); };
+            overlay.onclick = function (e) { if (e.target === overlay) done(false); };
+        });
+    }
+
     function confirmRemoveItem(index) {
-        if (confirm('🗑️ Deseja remover este item do carrinho?')) {
-            const itemName = AppState.cart[index].nome;
+        return pedirConfirmacao('Remover item', 'Deseja remover este item do carrinho?', 'Sim, remover').then(function (sim) {
+            if (!sim) return false;
+            const item = AppState.cart[index];
+            const itemName = item ? item.nome : 'Item';
             AppState.cart.splice(index, 1);
             saveCart();
             renderCart();
             showToast(`❌ ${itemName.substring(0, 20)}... removido`);
             return true;
-        }
-        return false;
+        });
     }
 
     // ==========================================
@@ -10997,6 +11054,9 @@
     // PAGAMENTO
     // ==========================================
     function selectPayment(method, silencioso) {
+        // Tocar de novo na forma já escolhida não apaga o valor pago
+        // que o cliente já digitou (antes, o campo era zerado sem aviso).
+        var mudou = AppState.selectedPayment !== method;
         AppState.selectedPayment = method;
         
         document.querySelectorAll('.payment-option').forEach(el => {
@@ -11006,8 +11066,12 @@
         const trocoBox = document.getElementById('trocoBox');
         if (method === 'dinheiro') {
             trocoBox.classList.add('show');
-            document.getElementById('valorPago').value = '';
-            document.getElementById('trocoInfo').textContent = '';
+            if (mudou) {
+                document.getElementById('valorPago').value = '';
+                document.getElementById('trocoInfo').textContent = '';
+            } else {
+                calcularTroco();
+            }
             if (!silencioso) setTimeout(() => document.getElementById('valorPago').focus(), 100);
         } else {
             trocoBox.classList.remove('show');
@@ -11372,7 +11436,10 @@
             mostrarErroCliente('tel', false);
         }
         if (!ok) {
-            showToast('❌ Informe seu nome e WhatsApp para enviar o pedido!', 'error');
+            var msgFalta = (!nome && dig.length < 10) ? 'Informe seu nome e WhatsApp para enviar o pedido!'
+                : (!nome ? 'Informe seu nome para enviar o pedido!'
+                : 'Informe seu WhatsApp para enviar o pedido!');
+            showToast('❌ ' + msgFalta, 'error');
             var alvo = !nome ? document.getElementById('nomeCliente') : document.getElementById('whatsappCliente');
             if (alvo) alvo.focus();
         }
@@ -15892,6 +15959,12 @@ function closeLastOrdersModal() {
         .cart-item-qty-input::-webkit-outer-spin-button, .cart-item-qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         .cart-item-qty-input { width: 52px; height: 36px; font-size: 16px; border-radius: 10px; }
         .qtd-box.qtd-bebida { margin: 10px 0 0; padding: 10px 12px; }
+        .qtd-outra-btn {
+            background: none; border: 1px dashed var(--primary, #ff6b35); color: var(--primary, #ff6b35);
+            font-family: inherit; font-weight: 600; font-size: 12.5px; cursor: pointer;
+            padding: 8px 10px; border-radius: 10px; white-space: nowrap; flex-shrink: 0;
+        }
+        .qtd-outra-btn:active { background: rgba(255,107,53,0.15); }
         .qtd-dica-bebida { display: block; margin-top: 8px; font-size: 12px; color: var(--text-muted, #aaa); line-height: 1.5; }
 
 
@@ -16148,12 +16221,21 @@ function closeLastOrdersModal() {
             box.querySelectorAll('button').forEach(b => {
                 b.addEventListener('click', () => {
                     const d = parseInt(b.dataset.d, 10);
-                    // Botão + : abre a escolha de uma pizza/bebida diferente (digitar o número continua valendo p/ iguais)
-                    if (d === 1 && onPlus) { onPlus(); return; }
                     input.value = clampQtd((parseInt(input.value, 10) || 1) + d);
                     input.dispatchEvent(new Event('input', { bubbles: true }));
                 });
             });
+            // Escolher outra pizza/bebida agora é um botão próprio ("＋ Outra"):
+            // o + do contador só aumenta a quantidade, como o cliente espera.
+            if (onPlus) {
+                const btnOutra = document.createElement('button');
+                btnOutra.type = 'button';
+                btnOutra.className = 'qtd-outra-btn';
+                btnOutra.textContent = '＋ Outra';
+                btnOutra.setAttribute('aria-label', 'Escolher outra');
+                btnOutra.addEventListener('click', onPlus);
+                box.appendChild(btnOutra);
+            }
             input.addEventListener('focus', () => input.select());
             input.addEventListener('change', () => { input.value = clampQtd(input.value); });
             return box;
@@ -16213,7 +16295,7 @@ function closeLastOrdersModal() {
             const obs = document.getElementById('modalObs');
             const box = obs && obs.closest('.observation-box');
             if (box) {
-                const stp = criarStepper('qtdPizzaSimple', '🍕 Quantas pizzas?', 'Digite 2, 5, 12… p/ pizzas iguais. Toque em + p/ escolher outra pizza', '', () => onPlusPizza('Simple'));
+                const stp = criarStepper('qtdPizzaSimple', '🍕 Quantas pizzas?', 'Digite 2, 5, 12… p/ pizzas iguais. Use ＋ Outra p/ outra pizza', '', () => onPlusPizza('Simple'));
                 box.parentNode.insertBefore(stp, box);
                 const ex = document.createElement('div'); ex.className = 'extras-wrap'; ex.id = 'extrasPizzaSimple';
                 box.parentNode.insertBefore(ex, box);
@@ -16223,7 +16305,7 @@ function closeLastOrdersModal() {
             }
             const sel = document.getElementById('bebidaSelectSimple');
             if (sel) {
-                const b = criarStepper('qtdBebidaSimple', '🥤 Quantas bebidas?', 'Toque em + para escolher outro refrigerante', 'qtd-bebida', () => onPlusBebida('Simple'));
+                const b = criarStepper('qtdBebidaSimple', '🥤 Quantas bebidas?', 'Use ＋ Outra para trocar o refrigerante', 'qtd-bebida', () => onPlusBebida('Simple'));
                 b.style.display = 'none';
                 sel.insertAdjacentElement('afterend', b);
                 const exb = document.createElement('div'); exb.className = 'extras-wrap'; exb.id = 'extrasBebidaSimple';
@@ -16237,7 +16319,7 @@ function closeLastOrdersModal() {
             const obs = document.getElementById('modalObsMulti');
             const box = obs && obs.closest('.observation-box');
             if (box) {
-                const stp = criarStepper('qtdPizzaMulti', '🍕 Quantas pizzas?', 'Digite 2, 5, 12… p/ pizzas iguais. Toque em + p/ escolher outra pizza', '', () => onPlusPizza('Multi'));
+                const stp = criarStepper('qtdPizzaMulti', '🍕 Quantas pizzas?', 'Digite 2, 5, 12… p/ pizzas iguais. Use ＋ Outra p/ outra pizza', '', () => onPlusPizza('Multi'));
                 box.parentNode.insertBefore(stp, box);
                 const ex = document.createElement('div'); ex.className = 'extras-wrap'; ex.id = 'extrasPizzaMulti';
                 box.parentNode.insertBefore(ex, box);
@@ -16247,7 +16329,7 @@ function closeLastOrdersModal() {
             }
             const sel = document.getElementById('bebidaSelectMulti');
             if (sel) {
-                const b = criarStepper('qtdBebidaMulti', '🥤 Quantas bebidas?', 'Toque em + para escolher outro refrigerante', 'qtd-bebida', () => onPlusBebida('Multi'));
+                const b = criarStepper('qtdBebidaMulti', '🥤 Quantas bebidas?', 'Use ＋ Outra para trocar o refrigerante', 'qtd-bebida', () => onPlusBebida('Multi'));
                 b.style.display = 'none';
                 sel.insertAdjacentElement('afterend', b);
                 const exb = document.createElement('div'); exb.className = 'extras-wrap'; exb.id = 'extrasBebidaMulti';
@@ -16260,7 +16342,7 @@ function closeLastOrdersModal() {
         (function initMp() {
             const botoes = document.querySelector('#montarPizzaModal .mp-buttons');
             if (botoes) {
-                const stp = criarStepper('qtdPizzaMp', '🍕 Quantas pizzas?', 'Digite 2, 5, 12… p/ pizzas iguais. Toque em + p/ escolher outra pizza', '', () => onPlusPizza('Mp'));
+                const stp = criarStepper('qtdPizzaMp', '🍕 Quantas pizzas?', 'Digite 2, 5, 12… p/ pizzas iguais. Use ＋ Outra p/ outra pizza', '', () => onPlusPizza('Mp'));
                 botoes.parentNode.insertBefore(stp, botoes);
                 const ex = document.createElement('div'); ex.className = 'extras-wrap'; ex.id = 'extrasPizzaMp';
                 botoes.parentNode.insertBefore(ex, botoes);
@@ -16271,7 +16353,7 @@ function closeLastOrdersModal() {
                 const sec = wrap.closest('.mp-section');
                 const h4 = sec && sec.querySelector('h4');
                 if (h4) h4.innerHTML = '<i class="fas fa-glass-whiskey"></i> 7. Bebida (opcional)';
-                const b = criarStepper('qtdBebidaMp', '🥤 Quantas bebidas?', 'Toque em + para escolher outro refrigerante', 'qtd-bebida', () => onPlusBebida('Mp'));
+                const b = criarStepper('qtdBebidaMp', '🥤 Quantas bebidas?', 'Use ＋ Outra para trocar o refrigerante', 'qtd-bebida', () => onPlusBebida('Mp'));
                 b.style.display = 'none';
                 wrap.insertAdjacentElement('afterend', b);
                 const exb = document.createElement('div'); exb.className = 'extras-wrap'; exb.id = 'extrasBebidaMp';
@@ -16553,7 +16635,7 @@ function closeLastOrdersModal() {
         function definirQtdCarrinho(index, valor) {
             const n = parseInt(valor, 10);
             if (isNaN(n)) { renderCart(); return; }
-            if (n <= 0) { confirmRemoveItem(index); renderCart(); return; }
+            if (n <= 0) { confirmRemoveItem(index).then(function (c) { if (!c) renderCart(); }); return; }
             AppState.cart[index].qty = Math.min(n, QTD_MAX);
             saveCart();
             renderCart();
