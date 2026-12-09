@@ -6521,7 +6521,9 @@
             display: none;
             position: fixed;
             bottom: 0; left: 0; right: 0;
-            z-index: 9990;
+            /* Abaixo dos modais (z-index 3000+): antes cobria o botão
+               "Adicionar ao Pedido" do modal da pizza. */
+            z-index: 900;
             background: linear-gradient(135deg, #c62828 0%, #e53935 45%, #ff6b35 100%);
             padding: 0;
             animation: ncSlideUp 0.7s cubic-bezier(0.34,1.56,0.64,1) forwards;
@@ -9623,13 +9625,29 @@
             const banner = document.getElementById('promoBanner');
             document.getElementById('promoText').textContent = CONFIG.promocaoTexto;
             banner.classList.add('show');
+            ajustarTopAbas();
         }
     }
 
     function closePromo() {
         document.getElementById('promoBanner').classList.remove('show');
         localStorage.setItem('promo_closed', Date.now().toString());
+        ajustarTopAbas();
     }
+
+    // Abas de categoria sempre abaixo do cabeçalho fixo e do banner
+    // de promoção (quando ele está aberto): o banner é fixo no topo
+    // e cobria as abas ao rolar, sem dar para trocar de categoria.
+    function ajustarTopAbas() {
+        var header = document.querySelector('.header');
+        var banner = document.getElementById('promoBanner');
+        var topo = header ? header.offsetHeight : 78;
+        if (banner && banner.classList.contains('show')) topo += banner.offsetHeight;
+        var cats = document.getElementById('categories');
+        if (cats) cats.style.top = topo + 'px';
+    }
+    window.addEventListener('resize', ajustarTopAbas);
+    window.addEventListener('load', function () { setTimeout(ajustarTopAbas, 300); });
 
     // ==========================================
     // HORÁRIO DE FUNCIONAMENTO
@@ -14285,10 +14303,11 @@ function closeLastOrdersModal() {
         mpAtualizarUIDesconto();
         mpAtualizarPreco(); // recalcula preço exibido
 
-        if (PromoDesconto.conquistado && (!conquistadoAntes || forcar)) {
-            // Acabou de conquistar — exibe parabéns
-            exibirParabensDesconto();
-        }
+        // O parabéns só aparece quando o desconto é de fato aplicado
+        // no carrinho (pizzaAplicarDescontoNoCarrinho): antes, ele
+        // aparecia ao atingir R$ 20 em adicionais, mas o desconto só
+        // entrava na próxima pizza — e o cliente via "desconto já
+        // aplicado" sem nenhum desconto no total.
     }
 
     // Atualiza o card de desconto dentro do Monte Sua Pizza
@@ -14400,6 +14419,8 @@ function closeLastOrdersModal() {
             PromoDesconto.conquistado = false;
             saveCart();
             renderCart();
+            // Desconto aplicado de verdade no carrinho — só agora o parabéns é verdadeiro.
+            if (typeof exibirParabensDesconto === 'function') exibirParabensDesconto();
         }
     };
 
@@ -14539,6 +14560,8 @@ function closeLastOrdersModal() {
         mpAtualizarUIDesconto();
         saveCart();
         renderCart();
+        // Desconto aplicado de verdade no carrinho — só agora o parabéns é verdadeiro.
+        if (typeof exibirParabensDesconto === 'function') exibirParabensDesconto();
     }
 
 
