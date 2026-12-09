@@ -8219,6 +8219,12 @@
             <button class="btn-confirmar" id="btnEnviarPedido" onclick="enviarPedidoWhatsApp()">
                 <i class="fab fa-whatsapp"></i> Enviar para WhatsApp
             </button>
+            <div id="whatsFallback" style="display: none; margin-top: 12px; padding: 12px; border: 2px solid #25D366; border-radius: 12px; background: #f0fff4; text-align: center;">
+                <p style="margin: 0 0 10px; font-weight: 700; color: #075e54;">O WhatsApp não abriu sozinho. Toque no botão abaixo para enviar:</p>
+                <a id="whatsFallbackLink" href="#" target="_blank" rel="noopener" class="btn-confirmar" style="display: block; text-decoration: none; text-align: center;">
+                    <i class="fab fa-whatsapp"></i> Abrir WhatsApp e enviar
+                </a>
+            </div>
             <button class="btn-editar-pedido" onclick="editarPedido()">
                 <i class="fas fa-edit"></i> Editar Pedido
             </button>
@@ -11565,6 +11571,36 @@
         showToast('🛒 Você pode adicionar mais itens ao seu pedido!');
     }
 
+    // Abre o WhatsApp de forma confiável no celular: tenta abrir nova aba
+    // e, se o navegador bloquear (o que acontece às vezes no app do
+    // WhatsApp/Instagram ou com links muito longos), tenta pelo clique
+    // de um link real. Devolve false se não conseguiu abrir.
+    function abrirWhatsApp(url) {
+        try {
+            var janela = window.open(url, '_blank');
+            if (janela) return true;
+        } catch (e) {}
+        try {
+            var a = document.createElement('a');
+            a.href = url;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            return true;
+        } catch (e) {}
+        return false;
+    }
+
+    function mostrarFallbackWhatsApp(url) {
+        var box = document.getElementById('whatsFallback');
+        var link = document.getElementById('whatsFallbackLink');
+        if (link) link.href = url;
+        if (box) box.style.display = 'block';
+        if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
     function enviarPedidoWhatsApp() {
         if (AppState.cart.length === 0) return;
         
@@ -11678,20 +11714,38 @@
         const url = `https://wa.me/${numeroCompleto}?text=${mensagem}`;
         
         salvarPedidoAnalytics();
-        
-        window.open(url, '_blank');
-        
+
+        var btnEnviar = document.getElementById('btnEnviarPedido');
+        if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.style.opacity = '0.6'; }
+
+        var abriu = false;
+        try {
+            abriu = abrirWhatsApp(url);
+        } catch (e) {
+            abriu = false;
+        }
+
+        if (!abriu) {
+            // Não conseguiu abrir: NÃO limpa o carrinho e mostra o botão
+            // de emergência para o cliente tocar e enviar manualmente.
+            if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.style.opacity = ''; }
+            mostrarFallbackWhatsApp(url);
+            showToast('⚠️ Não consegui abrir o WhatsApp — toque no botão verde abaixo para enviar.', 'error');
+            return;
+        }
+
         // Pedido fechado: se o cliente tinha ganhado o prêmio (Guaraná ou Pizza Grátis),
         // volta os jogos ao normal para ele poder comprar mais pizza e ganhar novos códigos/chances.
         if (typeof window.cronoResetAposFinalizarPedido === 'function') window.cronoResetAposFinalizarPedido();
         if (typeof window.pzResetAposFinalizarPedido === 'function') window.pzResetAposFinalizarPedido();
-        
+
         AppState.cart = [];
         saveCart();
         renderCart();
         fecharConfirmacao();
         toggleCart();
-        
+        if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.style.opacity = ''; }
+
         showToast('🚀 Pedido enviado! Redirecionando...');
         
         // Se ganhou selos, mostrar confetes adicionais
@@ -13637,8 +13691,9 @@ function closeLastOrdersModal() {
     // Modificar enviarPedidoWhatsApp para salvar no histórico
     const originalEnviarPedido = enviarPedidoWhatsApp;
     enviarPedidoWhatsApp = function() {
-        // Salvar pedido no histórico antes de enviar
-        saveOrderToHistory();
+        // Salvar pedido no histórico antes de enviar (se falhar,
+        // o envio continua normalmente).
+        try { saveOrderToHistory(); } catch (e) { console.warn('[Histórico] Não foi possível salvar o pedido:', e); }
 
         // Chamar função original
         originalEnviarPedido();
