@@ -11667,9 +11667,10 @@
         let mensagem = construirMensagemWhatsApp(endereco, stampCodes);
 
         // INTEGRAÇÃO FIREBASE: grava o pedido no banco para o PDV
-        // imprimir sozinho. Melhor esforço, sem await: se falhar ou
-        // estiver offline, o WhatsApp continua normalmente (código
-        // PDV1- e link ?pedido=).
+        // receber e imprimir sozinho, sem depender do WhatsApp.
+        // Tenta até 3 vezes e, se a internet falhar, guarda na fila
+        // do aparelho para tentar de novo no próximo pedido. O
+        // WhatsApp continua normal (código PDV1- e link ?pedido=).
         gravarPedidoFirebase(endereco);
         
         const numeroLimpo = CONFIG.whatsappNumero.replace(/[^0-9]/g, '');
@@ -11758,10 +11759,59 @@
         };
     }
 
+    // Fila local de pedidos que não conseguiram chegar ao Firebase:
+    // tenta de novo quando o próximo pedido for enviado. Assim o pedido
+    // não se perde se a internet falhar justo na hora do envio.
+    var CHAVE_PEDIDOS_PENDENTES = 'selo10_pedidos_pendentes_firebase';
+
+    function carregarPedidosPendentesFirebase() {
+        try { var l = JSON.parse(localStorage.getItem(CHAVE_PEDIDOS_PENDENTES) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+    }
+    function salvarPedidosPendentesFirebase(lista) {
+        try { localStorage.setItem(CHAVE_PEDIDOS_PENDENTES, JSON.stringify(lista)); } catch (e) {}
+    }
+    function enfileirarPedidoPendenteFirebase(registro) {
+        var lista = carregarPedidosPendentesFirebase();
+        lista.push(registro);
+        salvarPedidosPendentesFirebase(lista);
+    }
+
+    function pushPedidoFirebase(registro) {
+        if (typeof firebase === 'undefined' || !firebase.database) return Promise.reject(new Error('Firebase indisponível'));
+        if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(FIREBASE_CONFIG);
+        return firebase.database().ref('pedidos').push(registro);
+    }
+
+    // Envia com até 3 tentativas (1,5s e 4s depois, se falhar).
+    function gravarPedidoFirebaseComRetry(registro, tentativa) {
+        tentativa = tentativa || 1;
+        return pushPedidoFirebase(registro).catch(function(err) {
+            if (tentativa < 3) {
+                return new Promise(function(res) {
+                    setTimeout(function() { res(gravarPedidoFirebaseComRetry(registro, tentativa + 1)); }, tentativa === 1 ? 1500 : 4000);
+                });
+            }
+            throw err;
+        });
+    }
+
+    // Tenta enviar os pedidos que ficaram na fila, um por vez;
+    // só tira da fila quem foi enviado com sucesso.
+    function enviarPedidosPendentesFirebase() {
+        var lista = carregarPedidosPendentesFirebase();
+        if (!lista.length) return;
+        var proximo = lista[0];
+        gravarPedidoFirebaseComRetry(proximo).then(function() {
+            var atual = carregarPedidosPendentesFirebase();
+            atual.shift();
+            salvarPedidosPendentesFirebase(atual);
+            enviarPedidosPendentesFirebase();
+        }).catch(function() { /* fica na fila para a próxima vez */ });
+    }
+
     function gravarPedidoFirebase(endereco) {
         try {
-            if (typeof firebase === 'undefined' || !firebase.database) return;
-            if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(FIREBASE_CONFIG);
+            enviarPedidosPendentesFirebase();
             var payload = montarPayloadPedidoSelo10(endereco);
             var registro = {
                 id: ultimoCodigoPedidoPDV || '',
@@ -11780,9 +11830,12 @@
                 quadra: payload.quadra || '',
                 obs: payload.obs
             };
-            firebase.database().ref('pedidos').push(registro)
+            gravarPedidoFirebaseComRetry(registro)
                 .then(function() { console.log('[Firebase] Pedido gravado para impressão automática.'); })
-                .catch(function(err) { console.warn('[Firebase] Não foi possível gravar o pedido (o WhatsApp continua normal):', err); });
+                .catch(function(err) {
+                    enfileirarPedidoPendenteFirebase(registro);
+                    console.warn('[Firebase] Pedido guardado na fila para tentar de novo (o WhatsApp continua normal):', err);
+                });
         } catch (e) {
             console.warn('[Firebase] Falha ao gravar pedido (o WhatsApp continua normal):', e);
         }
