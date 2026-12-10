@@ -8838,6 +8838,11 @@
         
         setInterval(checkOpeningHours, 60000);
     iniciarAtualizacaoAutomatica();
+
+        // Fila de pedidos que não chegaram ao Firebase: tenta enviar
+        // assim que o site abre (antes só tentava no próximo pedido).
+        try { enviarPedidosPendentesFirebase(); } catch (e) {}
+        iniciarSincronizacaoFilaFirebase();
     }
 
     function applyConfig() {
@@ -11899,8 +11904,10 @@
     }
 
     // Fila local de pedidos que não conseguiram chegar ao Firebase:
-    // tenta de novo quando o próximo pedido for enviado. Assim o pedido
-    // não se perde se a internet falhar justo na hora do envio.
+    // tenta de novo quando o site abre, quando a internet volta e a
+    // cada 60 segundos enquanto houver fila (antes só tentava no
+    // próximo pedido). Assim o pedido não se perde se a internet
+    // falhar justo na hora do envio.
     var CHAVE_PEDIDOS_PENDENTES = 'selo10_pedidos_pendentes_firebase';
 
     function carregarPedidosPendentesFirebase() {
@@ -11934,6 +11941,22 @@
         });
     }
 
+    // Descarrega a fila quando a internet volta e tenta de novo a
+    // cada 60 segundos enquanto houver pedido preso. O intervalo é
+    // criado uma única vez, mesmo que a inicialização rode de novo.
+    var intervaloSincronizacaoFilaFirebase = null;
+    function iniciarSincronizacaoFilaFirebase() {
+        if (intervaloSincronizacaoFilaFirebase !== null) return;
+        window.addEventListener('online', function() {
+            try { enviarPedidosPendentesFirebase(); } catch (e) {}
+        });
+        intervaloSincronizacaoFilaFirebase = setInterval(function() {
+            try {
+                if (carregarPedidosPendentesFirebase().length) enviarPedidosPendentesFirebase();
+            } catch (e) {}
+        }, 60000);
+    }
+
     // Tenta enviar os pedidos que ficaram na fila, um por vez;
     // só tira da fila quem foi enviado com sucesso.
     function enviarPedidosPendentesFirebase() {
@@ -11944,6 +11967,7 @@
             var atual = carregarPedidosPendentesFirebase();
             atual.shift();
             salvarPedidosPendentesFirebase(atual);
+            showToast('Pedido sincronizado com a pizzaria!');
             enviarPedidosPendentesFirebase();
         }).catch(function() { /* fica na fila para a próxima vez */ });
     }
@@ -11974,6 +11998,7 @@
                 .catch(function(err) {
                     enfileirarPedidoPendenteFirebase(registro);
                     console.warn('[Firebase] Pedido guardado na fila para tentar de novo (o WhatsApp continua normal):', err);
+                    showToast('Pedido enviado pelo WhatsApp, mas não consegui sincronizar com a pizzaria agora — vou tentar de novo sozinho.', 'error');
                 });
         } catch (e) {
             console.warn('[Firebase] Falha ao gravar pedido (o WhatsApp continua normal):', e);
