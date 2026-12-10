@@ -11691,7 +11691,7 @@
         if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    function enviarPedidoWhatsApp() {
+    async function enviarPedidoWhatsApp() {
         if (AppState.cart.length === 0) return;
         
         if (!AppState.deliveryType) {
@@ -11792,21 +11792,30 @@
         
         let mensagem = construirMensagemWhatsApp(endereco, stampCodes);
 
+        // O botão trava ANTES da espera (o cliente não pode tocar
+        // duas vezes em "Enviar" enquanto a confirmação não chega).
+        var btnEnviar = document.getElementById('btnEnviarPedido');
+        if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.style.opacity = '0.6'; }
+
         // INTEGRAÇÃO FIREBASE: grava o pedido no banco para o PDV
         // receber e imprimir sozinho, sem depender do WhatsApp.
-        // Tenta até 3 vezes e, se a internet falhar, guarda na fila
-        // do aparelho para tentar de novo no próximo pedido. O
-        // WhatsApp continua normal (código PDV1- e link ?pedido=).
-        gravarPedidoFirebase(endereco);
+        // Espera a confirmação (no máximo 5s) ANTES de abrir o
+        // WhatsApp: se o cliente sair da aba antes da gravação
+        // confirmar, o navegador congela a aba e o pedido se perde.
+        // A espera nunca bloqueia o WhatsApp — passado o limite, ele
+        // abre de qualquer jeito e o envio continua em segundo plano
+        // (3 tentativas e fila, como antes).
+        var confirmacaoFirebase = null;
+        try { confirmacaoFirebase = gravarPedidoFirebase(endereco); } catch (e) { confirmacaoFirebase = null; }
+        if (confirmacaoFirebase && typeof confirmacaoFirebase.then === 'function') {
+            try { await confirmacaoFirebase; } catch (e) {}
+        }
         
         const numeroLimpo = CONFIG.whatsappNumero.replace(/[^0-9]/g, '');
         const numeroCompleto = numeroLimpo.startsWith('55') ? numeroLimpo : `55${numeroLimpo}`;
         const url = `https://wa.me/${numeroCompleto}?text=${mensagem}`;
         
         salvarPedidoAnalytics();
-
-        var btnEnviar = document.getElementById('btnEnviarPedido');
-        if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.style.opacity = '0.6'; }
 
         var abriu = false;
         try {
@@ -11928,10 +11937,43 @@
         return firebase.database().ref('pedidos').push(registro);
     }
 
+    // Um push travado (sem resposta) não pode segurar a cadeia para
+    // sempre: depois de 10s ele vira erro, as novas tentativas rodam
+    // e, se falharem, o pedido cai na fila. Sem isso, um push
+    // pendurado nunca chegava à fila e o pedido se perdia em silêncio.
+    function pushComTimeoutFirebase(registro) {
+        return new Promise(function(res, rej) {
+            var resolvido = false;
+            var timer = setTimeout(function() {
+                if (resolvido) return;
+                resolvido = true;
+                rej(new Error('Firebase sem resposta (timeout)'));
+            }, 10000);
+            pushPedidoFirebase(registro).then(function(v) {
+                if (resolvido) return;
+                resolvido = true;
+                clearTimeout(timer);
+                res(v);
+            }, function(err) {
+                if (resolvido) return;
+                resolvido = true;
+                clearTimeout(timer);
+                rej(err);
+            });
+        });
+    }
+
     // Envia com até 3 tentativas (1,5s e 4s depois, se falhar).
-    function gravarPedidoFirebaseComRetry(registro, tentativa) {
+    // onPrimeiraTentativa, quando passado, é chamado uma única vez,
+    // quando a PRIMEIRA tentativa confirmar ou falhar — é o que
+    // permite esperar a confirmação antes de abrir o WhatsApp.
+    function gravarPedidoFirebaseComRetry(registro, tentativa, onPrimeiraTentativa) {
         tentativa = tentativa || 1;
-        return pushPedidoFirebase(registro).catch(function(err) {
+        var tentativaAtual = pushComTimeoutFirebase(registro);
+        if (tentativa === 1 && typeof onPrimeiraTentativa === 'function') {
+            tentativaAtual.then(function() { onPrimeiraTentativa(null); }, function(err) { onPrimeiraTentativa(err); });
+        }
+        return tentativaAtual.catch(function(err) {
             if (tentativa < 3) {
                 return new Promise(function(res) {
                     setTimeout(function() { res(gravarPedidoFirebaseComRetry(registro, tentativa + 1)); }, tentativa === 1 ? 1500 : 4000);
@@ -11950,6 +11992,14 @@
         window.addEventListener('online', function() {
             try { enviarPedidosPendentesFirebase(); } catch (e) {}
         });
+        // Quando a aba volta a aparecer (o cliente voltou do WhatsApp),
+        // tenta enviar o que ficou na fila — a aba em segundo plano
+        // fica congelada e o intervalo de 60s não roda nela.
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible') {
+                try { enviarPedidosPendentesFirebase(); } catch (e) {}
+            }
+        });
         intervaloSincronizacaoFilaFirebase = setInterval(function() {
             try {
                 if (carregarPedidosPendentesFirebase().length) enviarPedidosPendentesFirebase();
@@ -11958,21 +12008,47 @@
     }
 
     // Tenta enviar os pedidos que ficaram na fila, um por vez;
-    // só tira da fila quem foi enviado com sucesso.
+    // só tira da fila quem foi enviado com sucesso. A trava evita
+    // dois descarregamentos ao mesmo tempo (abrir o site, voltar do
+    // WhatsApp, intervalo de 60s e novo pedido podem disparar juntos)
+    // e empurrar o mesmo pedido duas vezes para o Firebase.
+    var sincronizandoFilaFirebase = false;
     function enviarPedidosPendentesFirebase() {
+        if (sincronizandoFilaFirebase) return;
         var lista = carregarPedidosPendentesFirebase();
         if (!lista.length) return;
+        sincronizandoFilaFirebase = true;
         var proximo = lista[0];
         gravarPedidoFirebaseComRetry(proximo).then(function() {
             var atual = carregarPedidosPendentesFirebase();
             atual.shift();
             salvarPedidosPendentesFirebase(atual);
             showToast('Pedido sincronizado com a pizzaria!');
+            sincronizandoFilaFirebase = false;
             enviarPedidosPendentesFirebase();
-        }).catch(function() { /* fica na fila para a próxima vez */ });
+        }).catch(function() {
+            sincronizandoFilaFirebase = false; /* fica na fila para a próxima vez */
+        });
     }
 
+    // Devolve uma promessa que resolve quando a PRIMEIRA tentativa
+    // confirmar (ou falhar rápido) ou quando 5 segundos passarem — o
+    // que acontecer primeiro. A cadeia de novas tentativas (3x) e a
+    // fila continuam em segundo plano, sem depender desta espera.
+    // A promessa nunca rejeita: o WhatsApp nunca é bloqueado por ela.
     function gravarPedidoFirebase(endereco) {
+        var resolverEspera = null;
+        var esperaPrimeiraTentativa = new Promise(function(res) { resolverEspera = res; });
+        var tempoEsgotado = false;
+        var timerEspera = setTimeout(function() {
+            tempoEsgotado = true;
+            if (resolverEspera) resolverEspera();
+        }, 5000);
+        function avisarPrimeiraTentativa() {
+            if (tempoEsgotado) return;
+            clearTimeout(timerEspera);
+            if (resolverEspera) resolverEspera();
+        }
         try {
             enviarPedidosPendentesFirebase();
             var payload = montarPayloadPedidoSelo10(endereco);
@@ -11993,7 +12069,7 @@
                 quadra: payload.quadra || '',
                 obs: payload.obs
             };
-            gravarPedidoFirebaseComRetry(registro)
+            gravarPedidoFirebaseComRetry(registro, 1, avisarPrimeiraTentativa)
                 .then(function() { console.log('[Firebase] Pedido gravado para impressão automática.'); })
                 .catch(function(err) {
                     enfileirarPedidoPendenteFirebase(registro);
@@ -12002,7 +12078,9 @@
                 });
         } catch (e) {
             console.warn('[Firebase] Falha ao gravar pedido (o WhatsApp continua normal):', e);
+            avisarPrimeiraTentativa();
         }
+        return esperaPrimeiraTentativa;
     }
 
     // ==========================================
@@ -12168,9 +12246,9 @@
                 // ==========================================
                 // FORMATAR MENSAGEM DO COMBO NO WHATSAPP - NOVO
                 // ==========================================
-                itemText = `🔥 *COMBO FAMÍLIA* 🔥%0A   ${item.nome.replace('🔥 COMBO FAMÍLIA - ', '')}`;
+                itemText = `🔥 *COMBO FAMÍLIA* 🔥\n   ${item.nome.replace('🔥 COMBO FAMÍLIA - ', '')}`;
                 if (item.promoItens) {
-                    itemText += `%0A   📦 Itens:%0A   ${item.promoItens.map(i => `• ${i}`).join('%0A   ')}`;
+                    itemText += `\n   📦 Itens:\n   ${item.promoItens.map(i => `• ${i}`).join('\n   ')}`;
                 }
             } else {
                 itemText = item.nome;
@@ -12185,7 +12263,7 @@
                     const unidade = a.tipo === 'kg' ? 'g' : (a.tipo === 'unidade' ? 'un' : 'x');
                     return `${a.nome} ${a.quantidade}${unidade}`;
                 }).join(', ');
-                itemText += `%0A   ➕ Adicionais: ${adicionaisTexto}`;
+                itemText += `\n   ➕ Adicionais: ${adicionaisTexto}`;
             }
             
             mensagem += `%0A*${index + 1}.* ${encodeURIComponent(itemText)}`;
@@ -13677,9 +13755,9 @@ function closeLastOrdersModal() {
                 const separator = item.isThreeFlavors ? ' ➕ ' : ' / ';
                 itemText = `🍕 ${item.flavors.join(separator)}`;
             } else if (item.isPromo) {
-                itemText = `🔥 *COMBO FAMÍLIA* 🔥%0A   ${item.nome.replace('🔥 COMBO FAMÍLIA - ', '')}`;
+                itemText = `🔥 *COMBO FAMÍLIA* 🔥\n   ${item.nome.replace('🔥 COMBO FAMÍLIA - ', '')}`;
                 if (item.promoItens) {
-                    itemText += `%0A   📦 Itens:%0A   ${item.promoItens.map(i => `• ${i}`).join('%0A   ')}`;
+                    itemText += `\n   📦 Itens:\n   ${item.promoItens.map(i => `• ${i}`).join('\n   ')}`;
                 }
             } else {
                 itemText = item.nome;
