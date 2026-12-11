@@ -53,7 +53,7 @@
     },
     {
       "area": "Q 300",
-      "valor": 6,
+      "valor": 5,
       "distanciaKm": 1.2
     },
     {
@@ -178,5 +178,7 @@
   "cupomAtivo": false,
   "cupomCodigo": "PIZZA10",
   "cupomDesconto": 0.1,
-  "bordasInativas": []
+  "bordasInativas": [],
+  "conviteAtivo": true,
+  "convitePercentual": 0.3
 }
