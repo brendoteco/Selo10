@@ -22,6 +22,11 @@
       "distanciaKm": 1.3
     },
     {
+      "area": "Q 107",
+      "valor": 7,
+      "distanciaKm": null
+    },
+    {
       "area": "Q 200",
       "valor": 6,
       "distanciaKm": 1.3
@@ -160,6 +165,11 @@
       "area": "Taguatinga",
       "valor": 20,
       "distanciaKm": 8.2
+    },
+    {
+      "area": "",
+      "valor": 0,
+      "distanciaKm": null
     }
   ],
   "taxaPadrao": null,
