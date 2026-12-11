@@ -11744,6 +11744,16 @@
             }
         }
         
+        // CONTATOS: descobre se o número já está salvo ANTES de montar
+        // a mensagem (o selo CLIENTE NOVO/FIEL entra nela). A consulta
+        // tem timeout curto e nunca trava o pedido: se falhar, o pedido
+        // segue sem selo. O botão trava já aqui para um toque duplo não
+        // gerar dois pedidos enquanto a consulta não volta.
+        var inicioEnvioPedido = Date.now();
+        var btnEnviarPreparo = document.getElementById('btnEnviarPedido');
+        if (btnEnviarPreparo) { btnEnviarPreparo.disabled = true; btnEnviarPreparo.style.opacity = '0.6'; }
+        var contatoPedidoAtual = await prepararContatoPedidoAtual();
+
         // Processar selos de fidelidade antes de enviar
         const pendingStamps = calculatePendingStamps();
         let stampCodes = [];
@@ -11792,6 +11802,10 @@
         
         let mensagem = construirMensagemWhatsApp(endereco, stampCodes);
 
+        // CONTATOS: cria/atualiza o contato em segundo plano (com fila
+        // própria se falhar). Não espera aqui para não atrasar o WhatsApp.
+        registrarContatoPedidoAtual(contatoPedidoAtual);
+
         // O botão trava ANTES da espera (o cliente não pode tocar
         // duas vezes em "Enviar" enquanto a confirmação não chega).
         var btnEnviar = document.getElementById('btnEnviarPedido');
@@ -11806,7 +11820,7 @@
         // abre de qualquer jeito e o envio continua em segundo plano
         // (3 tentativas e fila, como antes).
         var confirmacaoFirebase = null;
-        try { confirmacaoFirebase = gravarPedidoFirebase(endereco); } catch (e) { confirmacaoFirebase = null; }
+        try { confirmacaoFirebase = gravarPedidoFirebase(endereco, Math.max(0, 5000 - (Date.now() - inicioEnvioPedido))); } catch (e) { confirmacaoFirebase = null; }
         if (confirmacaoFirebase && typeof confirmacaoFirebase.then === 'function') {
             try { await confirmacaoFirebase; } catch (e) {}
         }
@@ -11839,6 +11853,8 @@
         if (typeof window.pzResetAposFinalizarPedido === 'function') window.pzResetAposFinalizarPedido();
 
         AppState.cart = [];
+        seloClientePedidoAtual = '';
+        contatoPedidoEmAndamento = null;
         saveCart();
         renderCart();
         fecharConfirmacao();
@@ -11877,6 +11893,250 @@
     // para não criar a mesma comanda duas vezes.
     var ultimoCodigoPedidoPDV = '';
 
+    // ==========================================
+    // CONTATOS DE CLIENTES (nuvem)
+    // Cada número que pede pelo site vira um contato em
+    // `contatos/<numeroNormalizado>` no Firebase, com o total de
+    // pizzas já pedidas (somando pedidos e dias). O selo CLIENTE
+    // NOVO/FIEL vai na mensagem de WhatsApp, no registro do pedido,
+    // no link ?pedido= e no código PDV1- (para imprimir na comanda).
+    // O total de pizzas NÃO vai na mensagem nem na impressão: ele
+    // aparece só na área de Contatos do PDV.
+    // ==========================================
+    var seloClientePedidoAtual = '';
+    var contatoPedidoEmAndamento = null;
+    var CHAVE_CONTATOS_PENDENTES = 'selo10_contatos_pendentes_firebase';
+    var sincronizandoContatosFirebase = false;
+
+    // Só dígitos, com DDI 55: 10-11 dígitos ganham o 55; quem já vem
+    // com 55 (12-13 dígitos) fica como está. Outro formato: sem selo.
+    function normalizarNumeroContato(valor) {
+        var d = String(valor || '').replace(/\D/g, '');
+        if (d.length === 10 || d.length === 11) return '55' + d;
+        if ((d.length === 12 || d.length === 13) && d.indexOf('55') === 0) return d;
+        return '';
+    }
+
+    function textoSemAcentoContato(valor) {
+        return String(valor || '').toLowerCase()
+            .replace(/[áàãâä]/g, 'a').replace(/[éèêë]/g, 'e')
+            .replace(/[íìîï]/g, 'i').replace(/[óòõôö]/g, 'o')
+            .replace(/[úùûü]/g, 'u').replace(/[ç]/g, 'c');
+    }
+
+    // Regra única de contagem de pizzas (a mesma no PDV, no
+    // preenchimento inicial a partir do histórico):
+    // - item de pizza (categoria chef/pizzas/doces, ou com tamanho,
+    //   sabores ou montagem) conta a quantidade;
+    // - COMBO FAMÍLIA conta 1 pizza por combo (a pizza grande dele;
+    //   o refrigerante e a borda grátis não contam);
+    // - bebida e borda avulsa não contam.
+    // Nos pedidos antigos do histórico não há categoria: aí vale o
+    // tamanho (pizza) e, sem tamanho, o nome — bebida conhecida não
+    // conta; o resto é pizza simples do cardápio e conta.
+    function itemEhPizzaContato(item) {
+        if (!item || typeof item !== 'object') return false;
+        var nome = textoSemAcentoContato(item.nome || '');
+        if (item.isPromo || item.promo || nome.indexOf('combo familia') !== -1) return true;
+        if (item.categoria === 'bebidas' || item.isNcGuarana || item.isBordaUpsell) return false;
+        if (item.categoria === 'chef' || item.categoria === 'pizzas' || item.categoria === 'doces') return true;
+        if (item.tamanho || item.isMultiFlavors || item.isMontarPizza) return true;
+        if (Array.isArray(item.flavors) && item.flavors.length) return true;
+        if (/(coca-cola|coca cola|guarana|fanta|sprite|refrigerante|agua|suco|heineken|lata|600ml|1,5l|1.5l|2l)/.test(nome)) return false;
+        if (/^borda\b/.test(nome)) return false;
+        return !!nome;
+    }
+
+    function contarPizzasItensContato(itens) {
+        var total = 0;
+        (Array.isArray(itens) ? itens : []).forEach(function(item) {
+            if (!itemEhPizzaContato(item)) return;
+            var qtd = parseInt(item.qtd !== undefined ? item.qtd : item.qty, 10);
+            total += (isFinite(qtd) && qtd > 0) ? qtd : 1;
+        });
+        return total;
+    }
+
+    function firebaseDbSelo10() {
+        if (typeof firebase === 'undefined' || !firebase.database) return null;
+        if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(FIREBASE_CONFIG);
+        return firebase.database();
+    }
+
+    function promessaComTimeoutContato(promessa, ms) {
+        return new Promise(function(res, rej) {
+            var feito = false;
+            var timer = setTimeout(function() {
+                if (feito) return;
+                feito = true;
+                rej(new Error('Firebase sem resposta (timeout)'));
+            }, ms);
+            Promise.resolve(promessa).then(function(v) {
+                if (feito) return;
+                feito = true;
+                clearTimeout(timer);
+                res(v);
+            }, function(err) {
+                if (feito) return;
+                feito = true;
+                clearTimeout(timer);
+                rej(err);
+            });
+        });
+    }
+
+    function assinaturaContatoPedidoAtual(numero) {
+        var itens = AppState.cart.map(function(item) {
+            return [item.nome || '', item.qty || 1, item.tamanho || '', item.categoria || '', item.isPromo ? 1 : 0].join('|');
+        }).join(';');
+        return numero + '::' + itens;
+    }
+
+    // Consulta o contato (timeout curto, dentro do orçamento de 5s do
+    // envio) e define o selo deste pedido. Nunca rejeita: qualquer
+    // falha devolve o pedido sem selo, e o WhatsApp abre mesmo assim.
+    // Se o cliente tentar de novo o MESMO pedido (ex.: o WhatsApp não
+    // abriu), o selo já descoberto é reaproveitado — não vira FIEL só
+    // porque a primeira tentativa já gravou o contato.
+    async function prepararContatoPedidoAtual() {
+        var numero = normalizarNumeroContato(obterWhatsappClienteDigitos());
+        var nome = obterNomeCliente();
+        var pizzas = contarPizzasItensContato(AppState.cart);
+        if (!numero) {
+            seloClientePedidoAtual = '';
+            contatoPedidoEmAndamento = null;
+            return null;
+        }
+        var assinatura = assinaturaContatoPedidoAtual(numero);
+        if (contatoPedidoEmAndamento && contatoPedidoEmAndamento.assinatura === assinatura) {
+            contatoPedidoEmAndamento.nome = nome;
+            seloClientePedidoAtual = contatoPedidoEmAndamento.selo || '';
+            return contatoPedidoEmAndamento;
+        }
+        var contato = {
+            numero: numero,
+            nome: nome,
+            pizzas: pizzas,
+            selo: '',
+            assinatura: assinatura,
+            registrado: false
+        };
+        contatoPedidoEmAndamento = contato;
+        seloClientePedidoAtual = '';
+        try {
+            var db = firebaseDbSelo10();
+            if (!db) return contato;
+            var snap = await promessaComTimeoutContato(db.ref('contatos/' + numero).once('value'), 1800);
+            var existente = snap ? snap.val() : null;
+            contato.selo = existente ? 'CLIENTE FIEL' : 'CLIENTE NOVO';
+            seloClientePedidoAtual = contato.selo;
+        } catch (e) {
+            contato.selo = '';
+            seloClientePedidoAtual = '';
+            console.warn('[Contatos] Não consegui consultar o contato (o pedido segue sem selo):', e);
+        }
+        return contato;
+    }
+
+    // Cria/atualiza o contato numa transação (dois pedidos ao mesmo
+    // tempo somam certo). O `ultimoPedidoId` impede contar o mesmo
+    // pedido duas vezes se a gravação confirmar mas a resposta se
+    // perder e a fila tentar de novo.
+    function atualizarContatoFirebase(operacao) {
+        var db = firebaseDbSelo10();
+        if (!db) return Promise.reject(new Error('Firebase indisponível'));
+        return db.ref('contatos/' + operacao.numero).transaction(function(atual) {
+            if (atual && operacao.pedidoId && atual.ultimoPedidoId === operacao.pedidoId) return atual;
+            var agora = operacao.agora || new Date().toISOString();
+            if (!atual || typeof atual !== 'object') {
+                return {
+                    nome: operacao.nome || '',
+                    pizzas: operacao.pizzas || 0,
+                    pedidos: 1,
+                    primeiroPedido: agora,
+                    ultimoPedido: agora,
+                    ultimoPedidoId: operacao.pedidoId || ''
+                };
+            }
+            return {
+                nome: operacao.nome || atual.nome || '',
+                pizzas: (parseInt(atual.pizzas, 10) || 0) + (operacao.pizzas || 0),
+                pedidos: (parseInt(atual.pedidos, 10) || 0) + 1,
+                primeiroPedido: atual.primeiroPedido || agora,
+                ultimoPedido: agora,
+                ultimoPedidoId: operacao.pedidoId || atual.ultimoPedidoId || ''
+            };
+        });
+    }
+
+    function carregarContatosPendentesFirebase() {
+        try { var l = JSON.parse(localStorage.getItem(CHAVE_CONTATOS_PENDENTES) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+    }
+    function salvarContatosPendentesFirebase(lista) {
+        try { localStorage.setItem(CHAVE_CONTATOS_PENDENTES, JSON.stringify(lista || [])); } catch (e) {}
+    }
+    function enfileirarContatoPendenteFirebase(operacao) {
+        var lista = carregarContatosPendentesFirebase();
+        var jaTem = lista.some(function(op) {
+            return op.numero === operacao.numero && op.pedidoId && op.pedidoId === operacao.pedidoId;
+        });
+        if (!jaTem) {
+            lista.push(operacao);
+            salvarContatosPendentesFirebase(lista);
+        }
+    }
+
+    // Mesmas 3 tentativas do pedido; se falharem, a atualização do
+    // contato fica na fila e é tentada de novo ao abrir o site,
+    // quando a internet volta, ao voltar do WhatsApp e a cada 60s.
+    function atualizarContatoFirebaseComRetry(operacao, tentativa) {
+        tentativa = tentativa || 1;
+        return promessaComTimeoutContato(atualizarContatoFirebase(operacao), 10000).catch(function(err) {
+            if (tentativa < 3) {
+                return new Promise(function(res) {
+                    setTimeout(function() { res(atualizarContatoFirebaseComRetry(operacao, tentativa + 1)); }, tentativa === 1 ? 1500 : 4000);
+                });
+            }
+            throw err;
+        });
+    }
+
+    function enviarContatosPendentesFirebase() {
+        if (sincronizandoContatosFirebase) return;
+        var lista = carregarContatosPendentesFirebase();
+        if (!lista.length) return;
+        sincronizandoContatosFirebase = true;
+        var proxima = lista[0];
+        atualizarContatoFirebaseComRetry(proxima).then(function() {
+            var atual = carregarContatosPendentesFirebase();
+            atual.shift();
+            salvarContatosPendentesFirebase(atual);
+            sincronizandoContatosFirebase = false;
+            enviarContatosPendentesFirebase();
+        }).catch(function() {
+            sincronizandoContatosFirebase = false; /* fica na fila para a próxima vez */
+        });
+    }
+
+    function registrarContatoPedidoAtual(contato) {
+        if (!contato || contato.registrado) return;
+        contato.registrado = true;
+        var operacao = {
+            numero: contato.numero,
+            nome: contato.nome || obterNomeCliente(),
+            pizzas: contato.pizzas || 0,
+            pedidoId: ultimoCodigoPedidoPDV || '',
+            agora: new Date().toISOString()
+        };
+        try { enviarContatosPendentesFirebase(); } catch (e) {}
+        atualizarContatoFirebaseComRetry(operacao).then(function() {
+            console.log('[Contatos] Contato atualizado na nuvem.');
+        }).catch(function(err) {
+            enfileirarContatoPendenteFirebase(operacao);
+            console.warn('[Contatos] Atualização do contato guardada na fila para tentar de novo:', err);
+        });
+    }
+
     // Monta o pedido no MESMO formato compacto do link ?pedido=
     // (gerarLinkPedidoPDV): o PDV reaproveita este payload para
     // montar a comanda — e o Firebase grava este mesmo payload.
@@ -11888,7 +12148,9 @@
             tamanho: item.tamanho || '',
             preco: item.preco || 0,
             borda: (item.borda && item.borda !== 'Sem Borda Recheada' && item.borda !== 'Sem Borda') ? item.borda : '',
-            ob: item.obs || ''
+            ob: item.obs || '',
+            categoria: item.categoria || '',
+            promo: !!item.isPromo
         }));
         const obsTexto = AppState.cart
             .filter(i => i.obs)
@@ -11907,6 +12169,7 @@
             taxa: (AppState.deliveryType === 'delivery' && AppState.taxaEntrega) ? AppState.taxaEntrega : 0,
             quadra: AppState.quadraEntrega || '',
             obs: obsTexto,
+            seloCliente: seloClientePedidoAtual || '',
             origem: 'selo10',
             data: new Date().toISOString()
         };
@@ -12002,7 +12265,7 @@
         });
         intervaloSincronizacaoFilaFirebase = setInterval(function() {
             try {
-                if (carregarPedidosPendentesFirebase().length) enviarPedidosPendentesFirebase();
+                if (carregarPedidosPendentesFirebase().length || carregarContatosPendentesFirebase().length) enviarPedidosPendentesFirebase();
             } catch (e) {}
         }, 60000);
     }
@@ -12014,6 +12277,7 @@
     // e empurrar o mesmo pedido duas vezes para o Firebase.
     var sincronizandoFilaFirebase = false;
     function enviarPedidosPendentesFirebase() {
+        try { enviarContatosPendentesFirebase(); } catch (e) {}
         if (sincronizandoFilaFirebase) return;
         var lista = carregarPedidosPendentesFirebase();
         if (!lista.length) return;
@@ -12036,14 +12300,16 @@
     // que acontecer primeiro. A cadeia de novas tentativas (3x) e a
     // fila continuam em segundo plano, sem depender desta espera.
     // A promessa nunca rejeita: o WhatsApp nunca é bloqueado por ela.
-    function gravarPedidoFirebase(endereco) {
+    function gravarPedidoFirebase(endereco, esperaMaximaMs) {
         var resolverEspera = null;
         var esperaPrimeiraTentativa = new Promise(function(res) { resolverEspera = res; });
         var tempoEsgotado = false;
+        var limiteEspera = (typeof esperaMaximaMs === 'number' && isFinite(esperaMaximaMs))
+            ? Math.max(0, Math.min(5000, esperaMaximaMs)) : 5000;
         var timerEspera = setTimeout(function() {
             tempoEsgotado = true;
             if (resolverEspera) resolverEspera();
-        }, 5000);
+        }, limiteEspera);
         function avisarPrimeiraTentativa() {
             if (tempoEsgotado) return;
             clearTimeout(timerEspera);
@@ -12067,7 +12333,8 @@
                 cliente: payload.cliente,
                 taxa: payload.taxa,
                 quadra: payload.quadra || '',
-                obs: payload.obs
+                obs: payload.obs,
+                seloCliente: payload.seloCliente || ''
             };
             gravarPedidoFirebaseComRetry(registro, 1, avisarPrimeiraTentativa)
                 .then(function() { console.log('[Firebase] Pedido gravado para impressão automática.'); })
@@ -12165,6 +12432,7 @@
             qd: (AppState.deliveryType === 'delivery' && AppState.quadraEntrega) ? AppState.quadraEntrega : '',
             nm: obterNomeCliente(),
             tl: obterWhatsappClienteDigitos(),
+            sc: seloClientePedidoAtual || '',
             cup: (CONFIG.cupomAtivo && AppState.cupomAplicado) ? CONFIG.cupomCodigo : '',
             sel: stampCodes || [],
             itens: itens
@@ -12217,6 +12485,7 @@
         var nomeCliMsg = obterNomeCliente();
         var telCliMsg = formatarWhatsappBR(obterWhatsappClienteDigitos());
         if (nomeCliMsg) mensagem += `👤 *Cliente:* ${encodeURIComponent(nomeCliMsg)}%0A`;
+        if (seloClientePedidoAtual) mensagem += `🏷️ *${seloClientePedidoAtual}*%0A`;
         if (telCliMsg) mensagem += `📱 *WhatsApp:* ${encodeURIComponent(telCliMsg)}%0A`;
         
         if (AppState.deliveryType === 'pickup') {
@@ -13729,6 +13998,7 @@ function closeLastOrdersModal() {
         var nomeCliMsg = obterNomeCliente();
         var telCliMsg = formatarWhatsappBR(obterWhatsappClienteDigitos());
         if (nomeCliMsg) mensagem += `👤 *Cliente:* ${encodeURIComponent(nomeCliMsg)}%0A`;
+        if (seloClientePedidoAtual) mensagem += `🏷️ *${seloClientePedidoAtual}*%0A`;
         if (telCliMsg) mensagem += `📱 *WhatsApp:* ${encodeURIComponent(telCliMsg)}%0A`;
 
         if (AppState.deliveryType === 'pickup') {
