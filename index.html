@@ -11875,8 +11875,9 @@
     // Realtime Database (/pedidos) para o PDV imprimir a comanda
     // sozinho. Melhor esforço: qualquer falha aqui NÃO pode quebrar o
     // fluxo do WhatsApp — o pedido continua indo com o código PDV1-
-    // e o link ?pedido=. O agendamento NÃO grava aqui (ele usa outro
-    // fluxo, agdFinalizar, e gravar criaria a comanda na hora).
+    // e o link ?pedido=. O agendamento NÃO grava em /pedidos (criaria
+    // a comanda na hora): ele grava no nó `agendamentos`, pelo fluxo
+    // agdFinalizar, e aparece na área Agenda do PDV.
     // ==========================================
     var FIREBASE_CONFIG = {
         "apiKey": "AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8",
@@ -12265,7 +12266,8 @@
         });
         intervaloSincronizacaoFilaFirebase = setInterval(function() {
             try {
-                if (carregarPedidosPendentesFirebase().length || carregarContatosPendentesFirebase().length) enviarPedidosPendentesFirebase();
+                if (carregarPedidosPendentesFirebase().length || carregarContatosPendentesFirebase().length ||
+                    (typeof carregarAgendamentosPendentesFirebase === 'function' && carregarAgendamentosPendentesFirebase().length)) enviarPedidosPendentesFirebase();
             } catch (e) {}
         }, 60000);
     }
@@ -12278,6 +12280,9 @@
     var sincronizandoFilaFirebase = false;
     function enviarPedidosPendentesFirebase() {
         try { enviarContatosPendentesFirebase(); } catch (e) {}
+        // Agendamentos/eventos têm fila própria (fluxo agdFinalizar),
+        // mas descarregam nos mesmos gatilhos dos pedidos/contatos.
+        try { if (typeof enviarAgendamentosPendentesFirebase === 'function') enviarAgendamentosPendentesFirebase(); } catch (e) {}
         if (sincronizandoFilaFirebase) return;
         var lista = carregarPedidosPendentesFirebase();
         if (!lista.length) return;
@@ -17668,7 +17673,7 @@ function closeLastOrdersModal() {
 
 <script>
 (function(){
-  var MIN=20;var S={modo:'agenda',evt:'',passo:1,pizzas:[],bebidas:{},dia:'',hora:'',nome:'',tel:'',tipo:'retirada',end:'',obs:'',pago:false,cod:''};
+  var MIN=20;var S={modo:'agenda',evt:'',passo:1,pizzas:[],bebidas:{},dia:'',hora:'',nome:'',tel:'',tipo:'retirada',end:'',obs:'',pago:false,cod:'',selo:''};
   var CATS={pizzas:'🍕 Pizzas Tradicionais',chef:'👨‍🍳 Especiais do Chef',doces:'🍫 Pizzas Doces'};
   var DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
   var MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -17747,11 +17752,84 @@ function closeLastOrdersModal() {
   }
   function msg(){
     var l=itens().map(function(i){return '• '+i.txt+' - '+R(i.sub);}).join('\n');
-    return (S.modo==='evento'?'*🎉 PIZZA PARA EVENTO*':'*📅 AGENDAMENTO DE PIZZA*')+'\n*Código:* '+S.cod+'\n\n*Cliente:* '+S.nome+'\n*WhatsApp:* '+S.tel+'\n*Dia e hora:* '+fmtDia(S.dia)+' às '+S.hora+(S.modo==='evento'?'\n*Evento:* '+(S.evt||'-')+'\n*Qtd de pizzas:* '+npz():'')+'\n*Tipo:* '+(S.tipo==='entrega'?'Entrega - '+S.end:'Retirada')+'\n\n*Pedido:*\n'+l+'\n\n*Total pago no Pix:* '+R(total())+'\n*Pix para:* '+PIX_NOME+' - '+PIX_BANCO+' ('+PIX_CHAVE+')'+(S.obs?'\n*Obs:* '+S.obs:'')+'\n\n✅ Pagamento feito. Segue o comprovante em anexo para registrar meu agendamento.';
+    return (S.modo==='evento'?'*🎉 PIZZA PARA EVENTO*':'*📅 AGENDAMENTO DE PIZZA*')+'\n*Código:* '+S.cod+'\n\n*Cliente:* '+S.nome+(S.selo?'\n🏷️ *'+S.selo+'*':'')+'\n*WhatsApp:* '+S.tel+'\n*Dia e hora:* '+fmtDia(S.dia)+' às '+S.hora+(S.modo==='evento'?'\n*Evento:* '+(S.evt||'-')+'\n*Qtd de pizzas:* '+npz():'')+'\n*Tipo:* '+(S.tipo==='entrega'?'Entrega - '+S.end:'Retirada')+'\n\n*Pedido:*\n'+l+'\n\n*Total pago no Pix:* '+R(total())+'\n*Pix para:* '+PIX_NOME+' - '+PIX_BANCO+' ('+PIX_CHAVE+')'+(S.obs?'\n*Obs:* '+S.obs:'')+'\n\n✅ Pagamento feito. Segue o comprovante em anexo para registrar meu agendamento.';
   }
   function wa(){return 'https://wa.me/55'+String(CONFIG.whatsappNumero||'61999969637').replace(/\D/g,'').replace(/^55/,'')+'?text='+encodeURIComponent(msg());}
+  // ---- nuvem: agendamento/evento na fila do PDV (área Agenda) ----
+  // Além do WhatsApp, o agendamento é gravado no Firebase em
+  // `agendamentos/<chave>` com status "aguardando comprovante": ele
+  // fica esperando na nuvem e aparece na área Agenda do PDV quando o
+  // Bruno abrir (igual aos pedidos). A gravação é em segundo plano,
+  // com retry e fila própria — falha aqui NUNCA atrasa nem bloqueia
+  // o WhatsApp. A chave é gerada uma vez e reutilizada nas
+  // tentativas; a transação só grava se ainda não existir, para um
+  // retry atrasado não desfazer a confirmação feita no PDV.
+  var CHAVE_AGD_PENDENTES='selo10_agendamentos_pendentes_firebase';
+  var sincronizandoAgd=false;
+  function carregarAgdPendentes(){try{var l=JSON.parse(localStorage.getItem(CHAVE_AGD_PENDENTES)||'[]');return Array.isArray(l)?l:[];}catch(e){return[];}}
+  function salvarAgdPendentes(l){try{localStorage.setItem(CHAVE_AGD_PENDENTES,JSON.stringify(l||[]));}catch(e){}}
+  function enfileirarAgd(chave,registro){var l=carregarAgdPendentes();if(!l.some(function(x){return x.chave===chave;})){l.push({chave:chave,registro:registro});salvarAgdPendentes(l);}}
+  function gravarAgendamentoFirebase(chave,registro){
+    var db=(typeof firebaseDbSelo10==='function')?firebaseDbSelo10():null;
+    if(!db)return Promise.reject(new Error('Firebase indisponível'));
+    return db.ref('agendamentos/'+chave).transaction(function(atual){return atual||registro;});
+  }
+  function gravarAgendamentoComRetry(chave,registro,tentativa){
+    tentativa=tentativa||1;
+    var p=gravarAgendamentoFirebase(chave,registro);
+    if(typeof promessaComTimeoutContato==='function')p=promessaComTimeoutContato(p,10000);
+    return p.catch(function(err){
+      if(tentativa<3)return new Promise(function(res){setTimeout(function(){res(gravarAgendamentoComRetry(chave,registro,tentativa+1));},tentativa===1?1500:4000);});
+      throw err;
+    });
+  }
+  function enviarAgendamentoComFila(chave,registro){
+    gravarAgendamentoComRetry(chave,registro).then(function(){
+      console.log('[Agendamento] Gravado na nuvem (área Agenda do PDV).');
+    }).catch(function(err){
+      enfileirarAgd(chave,registro);
+      console.warn('[Agendamento] Guardado na fila para tentar de novo (o WhatsApp continua normal):',err);
+    });
+  }
+  // A fila descarrega nos mesmos gatilhos dos pedidos/contatos (site
+  // abre, internet volta, aba volta a ficar visível, a cada 60s): o
+  // script principal chama esta função dentro de
+  // enviarPedidosPendentesFirebase.
+  window.carregarAgendamentosPendentesFirebase=carregarAgdPendentes;
+  window.enviarAgendamentosPendentesFirebase=function(){
+    if(sincronizandoAgd)return;
+    var lista=carregarAgdPendentes();
+    if(!lista.length)return;
+    sincronizandoAgd=true;
+    var prox=lista[0];
+    gravarAgendamentoComRetry(prox.chave,prox.registro).then(function(){
+      var atual=carregarAgdPendentes();atual.shift();salvarAgdPendentes(atual);
+      sincronizandoAgd=false;
+      window.enviarAgendamentosPendentesFirebase();
+    }).catch(function(){sincronizandoAgd=false;/* fica na fila para a próxima vez */});
+  };
+  // Contato, igual aos pedidos: cria/atualiza somando as pizzas do
+  // agendamento/evento. O código (AG-/EV-) é o id da operação, para
+  // retry/fila não contar o mesmo agendamento duas vezes.
+  function registrarContatoAgendamento(numero){
+    if(!numero||typeof atualizarContatoFirebaseComRetry!=='function')return;
+    var operacao={numero:numero,nome:S.nome,pizzas:npz(),pedidoId:S.cod,agora:new Date().toISOString()};
+    try{enviarContatosPendentesFirebase();}catch(e){}
+    atualizarContatoFirebaseComRetry(operacao).then(function(){
+      console.log('[Agendamento] Contato atualizado na nuvem.');
+    }).catch(function(err){
+      try{enfileirarContatoPendenteFirebase(operacao);}catch(e){}
+      console.warn('[Agendamento] Atualização do contato guardada na fila:',err);
+    });
+  }
+  function registrarAgendamentoNuvem(numero){
+    var registro={modo:S.modo,cod:S.cod,nome:S.nome,tel:S.tel,dia:S.dia,hora:S.hora,tipo:S.tipo,end:S.end,evt:S.evt,obs:S.obs,itens:itens(),total:total(),status:'aguardando comprovante',seloCliente:S.selo||'',criadoEm:new Date().toISOString()};
+    var chave='agd_'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+    enviarAgendamentoComFila(chave,registro);
+    registrarContatoAgendamento(numero);
+  }
   // ---- ações globais ----
-  window.agdAbrir=function(m){m=m||'agenda';if(S.modo!==m){B={tam:'',n:0,sab:['','',''],borda:'sem_borda',qtd:m==='evento'?10:1};S={modo:m,evt:'',passo:1,pizzas:S.pizzas,bebidas:S.bebidas,dia:'',hora:'',nome:S.nome,tel:S.tel,tipo:'retirada',end:'',obs:'',pago:false,cod:''};S.pizzas=S.pizzas.filter(function(z){return m==='evento'||!(z.sab.length===3&&z.sab.map(String).indexOf('0')>-1);});S.pizzas.forEach(function(z){z.unit=unit(z.tam,z.sab,z.borda);});}S.passo=1;$('agdTitulo').textContent=m==='evento'?'Pizza para Eventos':'Agendar Pizza';$('agdHead').className='agd-head'+(m==='evento'?' evt':'');$('agdOv').classList.add('on');document.body.style.overflow='hidden';render();};
+  window.agdAbrir=function(m){m=m||'agenda';if(S.modo!==m){B={tam:'',n:0,sab:['','',''],borda:'sem_borda',qtd:m==='evento'?10:1};S={modo:m,evt:'',passo:1,pizzas:S.pizzas,bebidas:S.bebidas,dia:'',hora:'',nome:S.nome,tel:S.tel,tipo:'retirada',end:'',obs:'',pago:false,cod:'',selo:''};S.pizzas=S.pizzas.filter(function(z){return m==='evento'||!(z.sab.length===3&&z.sab.map(String).indexOf('0')>-1);});S.pizzas.forEach(function(z){z.unit=unit(z.tam,z.sab,z.borda);});}S.passo=1;$('agdTitulo').textContent=m==='evento'?'Pizza para Eventos':'Agendar Pizza';$('agdHead').className='agd-head'+(m==='evento'?' evt':'');$('agdOv').classList.add('on');document.body.style.overflow='hidden';render();};
   window.agdFechar=function(){$('agdOv').classList.remove('on');document.body.style.overflow='';};
   window.agdB=function(k,v){var mx=S.modo==='evento'?9999:20;if(k==='qtd')B.qtd=Math.max(1,Math.min(mx,B.qtd+v));else if(k==='qtdSet')B.qtd=Math.max(1,Math.min(mx,parseInt(v,10)||1));else{B[k]=v;}
     if(k==='tam'&&B.tam==='media'&&B.n===3)B.n=2;
@@ -17776,17 +17854,41 @@ function closeLastOrdersModal() {
   window.agdPagoCk=function(v){S.pago=v;$('agdNext').disabled=!v;};
   window.agdCopiaPix=function(){copiar(pixPayload(total()),'Pix Copia e Cola copiado! Cole no app do seu banco.');};
   window.agdCopiaChave=function(){copiar(PIX_CHAVE,'Chave Pix copiada!');};
-  window.agdFinalizar=function(){
+  window.agdFinalizar=async function(){
     if(!S.pago)return;
+    // Trava o botão já aqui: a consulta do contato leva um instante
+    // e um toque duplo não pode gerar dois agendamentos.
+    var btn=$('agdNext');if(btn)btn.disabled=true;
     S.cod=(S.modo==='evento'?'EV-':'AG-')+Math.random().toString(36).slice(2,6).toUpperCase();
+    // Selo CLIENTE NOVO/FIEL, igual aos pedidos: consulta o contato
+    // pelo número com timeout curto ANTES de montar a mensagem (o
+    // selo entra nela, logo depois do nome). Falhando, o agendamento
+    // segue sem selo e o WhatsApp abre igual.
+    S.selo='';
+    var numero=(typeof normalizarNumeroContato==='function')?normalizarNumeroContato(S.tel):'';
+    if(numero&&typeof firebaseDbSelo10==='function'){
+      try{
+        var db=firebaseDbSelo10();
+        if(db){
+          var snap=await promessaComTimeoutContato(db.ref('contatos/'+numero).once('value'),1800);
+          S.selo=(snap&&snap.val())?'CLIENTE FIEL':'CLIENTE NOVO';
+        }
+      }catch(e){S.selo='';console.warn('[Agendamento] Não consegui consultar o contato (segue sem selo):',e);}
+    }
     try{var a=JSON.parse(localStorage.getItem('pizzaria_agendamentos')||'[]');a.push({modo:S.modo,evento:S.evt,cod:S.cod,dia:S.dia,hora:S.hora,nome:S.nome,tel:S.tel,tipo:S.tipo,end:S.end,itens:itens(),total:total(),criado:new Date().toISOString()});localStorage.setItem('pizzaria_agendamentos',JSON.stringify(a));}catch(e){}
+    // Nuvem (área Agenda do PDV) + contato, em segundo plano: não
+    // atrasa nem bloqueia a abertura do WhatsApp abaixo.
+    try{registrarAgendamentoNuvem(numero);}catch(e){}
     S.passo=5;barra();
     $('agdBody').innerHTML='<div class="agd-ok"><div class="big">📲</div><h3>Falta só um passo!</h3><div class="agd-sub">Código do agendamento: <b>'+S.cod+'</b></div></div><div class="agd-aviso"><b>Envie o comprovante do Pix no WhatsApp.</b><br>Anexe a foto ou o PDF do comprovante na conversa que abriu e envie. Assim que recebermos, seu agendamento fica <b>registrado para '+fmtDia(S.dia)+' às '+S.hora+'</b>.<br><br>Sem o comprovante, o dia e a hora <b>não são reservados</b>.</div><button class="agd-btn g" onclick="window.open(agdLink(),\'_blank\')"><i class="fab fa-whatsapp"></i> Abrir WhatsApp e enviar comprovante</button>';
     $('agdFoot').innerHTML='<button class="agd-btn l" style="margin:0" onclick="agdNovo()">Fazer outro agendamento</button>';
     window.open(wa(),'_blank');
   };
   window.agdLink=wa;
-  window.agdNovo=function(){B={tam:'',n:0,sab:['','',''],borda:'sem_borda',qtd:dq()};S={modo:S.modo,evt:'',passo:1,pizzas:[],bebidas:{},dia:'',hora:'',nome:S.nome,tel:S.tel,tipo:'retirada',end:'',obs:'',pago:false,cod:''};render();};
+  window.agdNovo=function(){B={tam:'',n:0,sab:['','',''],borda:'sem_borda',qtd:dq()};S={modo:S.modo,evt:'',passo:1,pizzas:[],bebidas:{},dia:'',hora:'',nome:S.nome,tel:S.tel,tipo:'retirada',end:'',obs:'',pago:false,cod:'',selo:''};render();};
+  // Fila de agendamentos de uma visita anterior: tenta enviar já na
+  // abertura (os gatilhos do script principal continuam valendo).
+  try{window.enviarAgendamentosPendentesFirebase();}catch(e){}
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
