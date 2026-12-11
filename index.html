@@ -7483,6 +7483,15 @@
                 </div>
             </div>
             
+            <div id="creditoConviteBannerHome" style="display:none;background:linear-gradient(135deg,#27AE60,#1E8449);color:#fff;border-radius:14px;padding:14px 16px;margin:14px 0;text-align:left;box-shadow:0 6px 18px rgba(39,174,96,.35);">
+                <strong id="creditoConviteBannerTexto" style="font-size:17px;">🎁 Você ganhou desconto de convite!</strong>
+                <div style="font-size:13px;opacity:.95;margin-top:3px;">Use no seu próximo pedido com pizza, na tela de confirmação.</div>
+            </div>
+            <div id="conviteBannerHome" onclick="abrirPainelConvite()" role="button" tabindex="0" aria-label="Convide e ganhe desconto" style="display:none;background:linear-gradient(135deg,#8E44AD,#6C3483);color:#fff;border-radius:14px;padding:14px 16px;margin:14px 0;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(142,68,173,.35);">
+                <strong style="font-size:17px;">🎁 Convide e ganhe <span class="convite-percentual-texto">30%</span> de desconto</strong>
+                <div style="font-size:13px;opacity:.95;margin-top:3px;">Mande seu código para um amigo. Quando ele pedir uma pizza com o seu código, você ganha <span class="convite-percentual-texto">30%</span> de desconto numa pizza. Toque para pegar seu código.</div>
+            </div>
+
             <div class="delivery-info">
                 <i class="fas fa-motorcycle"></i>
                 <p id="deliveryText">Taxa de entrega: De acordo com sua quadra. Consulte um de nossos atendentes.</p>
@@ -8222,8 +8231,24 @@
                     Seu WhatsApp (com DDD)
                     <span class="endereco-obrigatorio">*</span>
                 </label>
-                <input type="tel" id="whatsappCliente" placeholder="(61) 99999-9999" autocomplete="tel" inputmode="numeric" oninput="mascararWhatsappCliente(this);limparErroCliente('tel')">
+                <input type="tel" id="whatsappCliente" placeholder="(61) 99999-9999" autocomplete="tel" inputmode="numeric" oninput="mascararWhatsappCliente(this);limparErroCliente('tel');conviteAoDigitarTelefoneCheckout()">
                 <div class="campo-erro-msg" id="erroWhatsappCliente">Informe um WhatsApp válido com DDD (ao menos 10 dígitos).</div>
+            </div>
+
+            <div id="conviteCheckoutBox" style="display:none;border:2px solid #8E44AD;border-radius:12px;padding:14px;margin:14px 0;background:rgba(142,68,173,.06);text-align:left;">
+                <div id="creditoConviteBox" style="display:none;background:rgba(39,174,96,.12);border:1px solid #27AE60;border-radius:10px;padding:12px;margin-bottom:12px;">
+                    <strong style="color:#1E8449;">🎁 Você tem desconto de convite!</strong>
+                    <div id="creditoConviteTexto" style="font-size:13px;margin:5px 0 10px;"></div>
+                    <button type="button" id="btnUsarCreditoConvite" onclick="alternarUsoCreditoConvite()" style="background:#27AE60;color:#fff;border:none;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer;width:100%;">Usar neste pedido</button>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:7px;">Um crédito por pedido, só nas pizzas. Não acumula com cupom.</div>
+                </div>
+                <div id="conviteCodigoBox">
+                    <label for="codigoConviteCheckout" style="font-weight:700;display:block;margin-bottom:6px;">🎁 Código de convite (se alguém te convidou)</label>
+                    <input type="text" id="codigoConviteCheckout" placeholder="Ex: ABC234" maxlength="12" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #bbb;border-radius:9px;text-transform:uppercase;font-size:16px;" oninput="aoDigitarCodigoConvite(this)">
+                    <small style="display:block;margin-top:6px;color:var(--text-muted);">Quem te convidou ganha <span class="convite-percentual-texto">30%</span> de desconto depois do seu pedido com pizza.</small>
+                    <div id="codigoConviteStatus" style="font-size:13px;margin-top:7px;"></div>
+                    <button type="button" onclick="abrirPainelConvite()" style="margin-top:12px;background:#8E44AD;color:#fff;border:none;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer;width:100%;">🎁 Convide e ganhe: pegar meu código</button>
+                </div>
             </div>
 
             <!-- ==========================================
@@ -8254,6 +8279,27 @@
             <button class="btn-editar-pedido" onclick="editarPedido()">
                 <i class="fas fa-edit"></i> Editar Pedido
             </button>
+        </div>
+    </div>
+
+    <div class="confirmacao-overlay" id="conviteModal" role="dialog" aria-modal="true" aria-labelledby="conviteModalTitulo">
+        <div class="confirmacao-box" style="max-width:430px;text-align:left;">
+            <h2 id="conviteModalTitulo" style="margin-top:0;">🎁 Convide e ganhe</h2>
+            <p style="line-height:1.55;">Mande seu código para um amigo. Quando ele pedir uma pizza com o seu código, você ganha <strong class="convite-percentual-texto">30%</strong> de desconto numa pizza.</p>
+            <label for="conviteNome" style="font-weight:700;display:block;margin-top:14px;">Seu nome</label>
+            <input type="text" id="conviteNome" placeholder="Ex: Maria Silva" autocomplete="name" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #bbb;border-radius:9px;margin-top:6px;font-size:16px;">
+            <label for="conviteTelefone" style="font-weight:700;display:block;margin-top:14px;">Seu WhatsApp (com DDD)</label>
+            <input type="tel" id="conviteTelefone" placeholder="(61) 99999-9999" autocomplete="tel" inputmode="numeric" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #bbb;border-radius:9px;margin-top:6px;font-size:16px;" oninput="mascararWhatsappCliente(this)">
+            <button type="button" id="btnGerarCodigoConvite" onclick="gerarOuMostrarMeuCodigoConvite()" style="margin-top:16px;background:#8E44AD;color:#fff;border:none;border-radius:9px;padding:13px 14px;font-weight:700;cursor:pointer;width:100%;">Ver meu código</button>
+            <div id="meuCodigoConviteBox" style="display:none;text-align:center;margin-top:18px;border:2px dashed #8E44AD;border-radius:12px;padding:16px;">
+                <div style="font-size:13px;color:var(--text-muted);">Seu código de convite</div>
+                <div id="meuCodigoConvite" style="font-size:34px;font-weight:900;letter-spacing:3px;color:#6C3483;margin:6px 0;"></div>
+                <div id="meusCreditosConviteTexto" style="font-size:13px;margin-bottom:12px;"></div>
+                <button type="button" onclick="copiarMeuCodigoConvite()" style="background:#fff;color:#6C3483;border:2px solid #8E44AD;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer;width:100%;margin-bottom:9px;">Copiar código</button>
+                <button type="button" onclick="compartilharConviteWhatsApp()" style="background:#25D366;color:#fff;border:none;border-radius:9px;padding:12px 14px;font-weight:700;cursor:pointer;width:100%;margin-bottom:9px;">Enviar para um amigo no WhatsApp</button>
+                <button type="button" onclick="copiarLinkConvite()" style="background:#fff;color:#333;border:1px solid #bbb;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer;width:100%;">Copiar link do convite</button>
+            </div>
+            <button type="button" class="btn-editar-pedido" onclick="fecharPainelConvite()" style="margin-top:16px;">Fechar</button>
         </div>
     </div>
 
@@ -8297,6 +8343,8 @@
         cupomAtivo: false,
         cupomCodigo: "PIZZA10",
         cupomDesconto: 0.10,
+        conviteAtivo: true,
+        convitePercentual: 0.30,
         // Configuração do Programa de Fidelidade (ATIVE/DESATIVE AQUI)
         fidelidadeAtiva: true, // << ALTERE PARA false PARA DESATIVAR
         fidelidadeValorMinimo: 100, // Valor mínimo por selo (R$)
@@ -8450,6 +8498,7 @@
     let cardapioVersao = '';
     let configBordasVersao = '';
         let configTaxasVersao = '';
+        let configLojaVersao = '';
     const cardapioPronto = fetch('cardapio.json?v=' + Date.now(), { cache: 'no-store' })
         .then(function (resposta) {
             if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
@@ -8515,10 +8564,20 @@
             .then(function (dados) {
                 if (!dados || typeof dados !== 'object') return;
                 var chave = JSON.stringify(dados.bordasInativas || []);
-                if (chave !== configBordasVersao) {
-                    configBordasVersao = chave;
-                    BORDAS.length = 0;
-                    BORDAS_ORIGINAIS.forEach(function (b) { BORDAS.push(JSON.parse(JSON.stringify(b))); });
+                var chaveLoja = JSON.stringify({
+                    whatsappNumero: dados.whatsappNumero, chavePix: dados.chavePix, nomePix: dados.nomePix,
+                    bancoPix: dados.bancoPix, promocaoAtiva: dados.promocaoAtiva, promocaoTexto: dados.promocaoTexto,
+                    precoTresSaboresGrande: dados.precoTresSaboresGrande, cupomAtivo: dados.cupomAtivo,
+                    cupomCodigo: dados.cupomCodigo, cupomDesconto: dados.cupomDesconto,
+                    conviteAtivo: dados.conviteAtivo, convitePercentual: dados.convitePercentual
+                });
+                if (chave !== configBordasVersao || chaveLoja !== configLojaVersao) {
+                    if (chave !== configBordasVersao) {
+                        configBordasVersao = chave;
+                        BORDAS.length = 0;
+                        BORDAS_ORIGINAIS.forEach(function (b) { BORDAS.push(JSON.parse(JSON.stringify(b))); });
+                    }
+                    configLojaVersao = chaveLoja;
                     aplicarConfigLoja(dados);
                 }
                 // Taxas de entrega: se a tabela mudou (ex.: o dono mudou
@@ -8604,6 +8663,10 @@
             if (typeof dados.cupomDesconto === 'number' && !isNaN(dados.cupomDesconto) && dados.cupomDesconto > 0 && dados.cupomDesconto < 1) {
                 CONFIG.cupomDesconto = dados.cupomDesconto;
             }
+            if (typeof dados.conviteAtivo === 'boolean') CONFIG.conviteAtivo = dados.conviteAtivo;
+            if (typeof dados.convitePercentual === 'number' && !isNaN(dados.convitePercentual) && dados.convitePercentual >= 0.01 && dados.convitePercentual <= 0.90) {
+                CONFIG.convitePercentual = dados.convitePercentual;
+            }
             if (Array.isArray(dados.bordasInativas)) { var inativas = {}; dados.bordasInativas.forEach(function(id){ inativas[String(id)] = true; }); for (var i = BORDAS.length - 1; i >= 0; i--) { if (BORDAS[i].id !== 'sem_borda' && inativas[BORDAS[i].id]) BORDAS.splice(i, 1); } } if (typeof applyConfig === 'function') applyConfig();
             var banner = document.getElementById('promoBanner');
             if (CONFIG.promocaoAtiva) {
@@ -8611,6 +8674,7 @@
             } else if (banner) {
                 banner.classList.remove('show');
             }
+            if (typeof atualizarConviteUI === 'function') atualizarConviteUI();
         }
 
 
@@ -8837,6 +8901,7 @@
         syncOrderHistoryPrices(); // Sincronizar preços do histórico com cardápio atual - NOVO
         checkOpeningHours();
         loadSavedData();
+        try { inicializarConvite(); } catch (e) { console.warn('[Convite] Inicialização falhou:', e); }
         renderMenu();
         setupEventListeners();
         showPromotions();
@@ -11212,6 +11277,7 @@
     // ==========================================
     var _subtotalItensPedido = 0;
     var _descontoCupomHtml = '';
+    var _descontoConviteHtml = '';
 
     function totalComTaxa() {
         return AppState.totalPedido + (AppState.taxaEntrega || 0);
@@ -11406,6 +11472,7 @@
     function htmlTotaisPedido() {
         var html = '<div style="font-weight:400;">Subtotal dos itens: ' + Utils.formatCurrency(_subtotalItensPedido) + '</div>';
         if (_descontoCupomHtml) html += _descontoCupomHtml;
+        if (_descontoConviteHtml) html += _descontoConviteHtml;
         if (AppState.deliveryType === 'delivery') {
             if (AppState.entregaForaDoLimite) {
                 html += '<div style="color:var(--danger);font-weight:700;">⚠️ ' + mensagemForaDoLimite() + '</div>';
@@ -11575,18 +11642,7 @@
         });
         
         _subtotalItensPedido = AppState.totalPedido;
-        _descontoCupomHtml = '';
-        let descontoHtml = '';
-        if (CONFIG.cupomAtivo && AppState.cupomAplicado) {
-            const desconto = AppState.totalPedido * CONFIG.cupomDesconto;
-            AppState.totalPedido -= desconto;
-            descontoHtml = `
-                <div style="color: var(--success); font-size: 14px; margin-top: 10px;">
-                    <i class="fas fa-ticket-alt"></i> Cupom ${CONFIG.cupomCodigo}: -${Utils.formatCurrency(desconto)}
-                </div>
-            `;
-            _descontoCupomHtml = descontoHtml;
-        }
+        recalcularTotalPedidoConvite();
         
         html += `
             <div class="pedido-total" id="pedidoTotais">
@@ -11660,6 +11716,7 @@
         }
 
         atualizarTaxaEntrega();
+        try { atualizarConviteUI(); buscarCreditosConviteCliente(true); } catch (e) {}
 
         document.getElementById('confirmacaoOverlay').classList.add('active');
         document.body.style.overflow = 'hidden';
@@ -11789,15 +11846,41 @@
         if (btnEnviarPreparo) { btnEnviarPreparo.disabled = true; btnEnviarPreparo.style.opacity = '0.6'; }
         var contatoPedidoAtual = await prepararContatoPedidoAtual();
 
-        // Processar selos de fidelidade antes de enviar
+        // Selos de fidelidade: gera os códigos agora (entram no código
+        // do pedido), mas só confirma os selos depois que o convite
+        // não abortar o envio.
         const pendingStamps = calculatePendingStamps();
         let stampCodes = [];
-        
         if (CONFIG.fidelidadeAtiva && pendingStamps > 0) {
-            // Gerar códigos únicos para cada selo
+            for (let i = 0; i < pendingStamps; i++) stampCodes.push(Utils.generateStampCode());
+        }
+
+        // CONVIDE E GANHE: valida o código do amigo e consome o
+        // crédito de quem convidou, dentro do orçamento de 5s.
+        var conviteAtualEnvio = await prepararConvitePedidoAtual(contatoPedidoAtual, endereco, stampCodes, inicioEnvioPedido);
+        if (conviteAtualEnvio && conviteAtualEnvio.abortar) {
+            if (btnEnviarPreparo) { btnEnviarPreparo.disabled = false; btnEnviarPreparo.style.opacity = ''; }
+            showToast('⚠️ Seu desconto de convite já foi usado em outro aparelho. Confira o total atualizado e envie de novo.', 'error');
+            return;
+        }
+        if (AppState.selectedPayment === 'dinheiro') {
+            const valorPagoConvite = parseFloat(document.getElementById('valorPago').value) || 0;
+            if (valorPagoConvite > 0 && valorPagoConvite < totalComTaxa()) {
+                if (conviteAtualEnvio && conviteAtualEnvio.desconto) {
+                    var dbDevolver = firebaseDbSelo10();
+                    if (dbDevolver) devolverCreditoConviteSelo10(dbDevolver, conviteAtualEnvio.numero, conviteAtualEnvio.desconto.creditoId, conviteAtualEnvio.codigoPedido);
+                    conviteAtualEnvio.desconto = null;
+                    conviteAtualEnvio.descontoFalhouRede = true;
+                }
+                if (btnEnviarPreparo) { btnEnviarPreparo.disabled = false; btnEnviarPreparo.style.opacity = ''; }
+                showToast('❌ Valor insuficiente para o pagamento!', 'error');
+                return;
+            }
+        }
+
+        if (CONFIG.fidelidadeAtiva && pendingStamps > 0) {
             for (let i = 0; i < pendingStamps; i++) {
-                const code = Utils.generateStampCode();
-                stampCodes.push(code);
+                const code = stampCodes[i];
                 
                 // Adicionar ao histórico
                 AppState.fidelityData.history.push({
@@ -11860,6 +11943,10 @@
             try { await confirmacaoFirebase; } catch (e) {}
         }
         
+        // CONVIDE E GANHE: grava o resgate (com fila) — quem convidou
+        // ganha o crédito. Nunca bloqueia o WhatsApp.
+        try { registrarResgateConviteAtual(); } catch (e) {}
+
         const numeroLimpo = CONFIG.whatsappNumero.replace(/[^0-9]/g, '');
         const numeroCompleto = numeroLimpo.startsWith('55') ? numeroLimpo : `55${numeroLimpo}`;
         const url = `https://wa.me/${numeroCompleto}?text=${mensagem}`;
@@ -11890,6 +11977,7 @@
         AppState.cart = [];
         seloClientePedidoAtual = '';
         contatoPedidoEmAndamento = null;
+        try { limparConviteAposPedidoEnviado(); } catch (e) {}
         saveCart();
         renderCart();
         fecharConfirmacao();
@@ -12206,6 +12294,17 @@
             quadra: AppState.quadraEntrega || '',
             obs: obsTexto,
             seloCliente: seloClientePedidoAtual || '',
+            convite: (convitePedidoAtual && convitePedidoAtual.resgate) ? {
+                codigo: convitePedidoAtual.resgate.codigo,
+                donoNumero: convitePedidoAtual.resgate.donoNumero,
+                donoNome: convitePedidoAtual.resgate.donoNome || ''
+            } : null,
+            descontoConvite: (convitePedidoAtual && convitePedidoAtual.desconto) ? {
+                percentual: convitePedidoAtual.desconto.percentual,
+                valor: convitePedidoAtual.desconto.valor,
+                creditoId: convitePedidoAtual.desconto.creditoId,
+                numero: convitePedidoAtual.desconto.numero
+            } : null,
             origem: 'selo10',
             data: new Date().toISOString()
         };
@@ -12301,7 +12400,7 @@
         });
         intervaloSincronizacaoFilaFirebase = setInterval(function() {
             try {
-                if (carregarPedidosPendentesFirebase().length || carregarContatosPendentesFirebase().length ||
+                if (carregarPedidosPendentesFirebase().length || carregarContatosPendentesFirebase().length || carregarConvitesPendentesFirebase().length ||
                     (typeof carregarAgendamentosPendentesFirebase === 'function' && carregarAgendamentosPendentesFirebase().length)) enviarPedidosPendentesFirebase();
             } catch (e) {}
         }, 60000);
@@ -12315,6 +12414,7 @@
     var sincronizandoFilaFirebase = false;
     function enviarPedidosPendentesFirebase() {
         try { enviarContatosPendentesFirebase(); } catch (e) {}
+        try { enviarConvitesPendentesFirebase(); } catch (e) {}
         // Agendamentos/eventos têm fila própria (fluxo agdFinalizar),
         // mas descarregam nos mesmos gatilhos dos pedidos/contatos.
         try { if (typeof enviarAgendamentosPendentesFirebase === 'function') enviarAgendamentosPendentesFirebase(); } catch (e) {}
@@ -12374,7 +12474,9 @@
                 taxa: payload.taxa,
                 quadra: payload.quadra || '',
                 obs: payload.obs,
-                seloCliente: payload.seloCliente || ''
+                seloCliente: payload.seloCliente || '',
+                convite: payload.convite || null,
+                descontoConvite: payload.descontoConvite || null
             };
             gravarPedidoFirebaseComRetry(registro, 1, avisarPrimeiraTentativa)
                 .then(function() { console.log('[Firebase] Pedido gravado para impressão automática.'); })
@@ -12429,6 +12531,10 @@
     }
 
     function gerarCodigoPedidoPDV(endereco, stampCodes) {
+        if (codigoPedidoPreGeradoConvite) {
+            ultimoCodigoPedidoPDV = codigoPedidoPreGeradoConvite;
+            return ultimoCodigoPedidoPDV;
+        }
         const itens = [];
 
         AppState.cart.forEach(item => {
@@ -12474,6 +12580,17 @@
             tl: obterWhatsappClienteDigitos(),
             sc: seloClientePedidoAtual || '',
             cup: (CONFIG.cupomAtivo && AppState.cupomAplicado) ? CONFIG.cupomCodigo : '',
+            cv: (convitePedidoAtual && convitePedidoAtual.resgate) ? {
+                c: convitePedidoAtual.resgate.codigo,
+                dn: convitePedidoAtual.resgate.donoNumero,
+                dm: convitePedidoAtual.resgate.donoNome || ''
+            } : null,
+            dc: (convitePedidoAtual && convitePedidoAtual.desconto) ? {
+                p: convitePedidoAtual.desconto.percentual,
+                v: convitePedidoAtual.desconto.valor,
+                id: convitePedidoAtual.desconto.creditoId,
+                n: convitePedidoAtual.desconto.numero
+            } : null,
             sel: stampCodes || [],
             itens: itens
         };
@@ -12599,6 +12716,12 @@
         
         if (CONFIG.cupomAtivo && AppState.cupomAplicado) {
             mensagem += `*🎟️ Desconto aplicado:* ${CONFIG.cupomCodigo}%0A`;
+        }
+        if (convitePedidoAtual && convitePedidoAtual.desconto) {
+            mensagem += `*🎁 Desconto de convite:* ${percentualConviteTexto(convitePedidoAtual.desconto.percentual).replace('%','%25')} nas pizzas (-${Utils.formatCurrency(convitePedidoAtual.desconto.valor)})%0A`;
+        }
+        if (convitePedidoAtual && convitePedidoAtual.resgate) {
+            mensagem += `*🎁 Convite:* código ${convitePedidoAtual.resgate.codigo}${convitePedidoAtual.resgate.donoNome ? ' (indicado por ' + encodeURIComponent(convitePedidoAtual.resgate.donoNome) + ')' : ''}%0A`;
         }
         
         // Adicionar informações de fidelidade à mensagem
@@ -12812,6 +12935,679 @@
     }
 
     // ==========================================
+    // CONVIDE E GANHE
+    // Cliente convida um amigo com o código dele; o amigo (cliente
+    // novo) pede pizza com o código e quem convidou ganha um crédito
+    // de desconto nas pizzas. O amigo NÃO ganha desconto. Config no
+    // PDV (Config > Promoções) -> config.json (conviteAtivo /
+    // convitePercentual). Crédito já ganho continua usável mesmo se
+    // o programa for desligado depois.
+    // Firebase: convites/<codigo>, convitesPorCliente/<numero>,
+    // convitesUsados/<numeroAmigo>, creditosConvite/<numero>/<id>.
+    // ==========================================
+    // CONVITE_INICIO_FUNCOES
+    var CHAVE_CONVITE_RECEBIDO = 'selo10_convite_codigo_recebido';
+    var CHAVE_CONVITE_PENDENTES = 'selo10_convites_pendentes_firebase';
+    var creditosConviteCliente = [];
+    var numeroCreditosConvite = '';
+    var creditoConviteSelecionado = null;
+    var usarCreditoConvite = false;
+    var convitePedidoAtual = null;
+    var codigoPedidoPreGeradoConvite = '';
+    var meuCodigoConviteAtual = '';
+    var sincronizandoConvitesFirebase = false;
+    var timerBuscaCreditosConvite = null;
+    var timerValidacaoCodigoConvite = null;
+
+    function normalizarCodigoConvite(valor) {
+        return String(valor || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    }
+
+    function gerarCodigoConviteAleatorio() {
+        var alfabeto = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        var codigo = '';
+        for (var i = 0; i < 6; i++) codigo += alfabeto.charAt(Math.floor(Math.random() * alfabeto.length));
+        return codigo;
+    }
+
+    function percentualConviteTexto(percentual) {
+        var p = (typeof percentual === 'number' && percentual > 0) ? percentual : CONFIG.convitePercentual;
+        return Math.round(p * 100) + '%';
+    }
+
+    // Subtotal só das pizzas: combo pelo preço cheio do combo; pizza
+    // comum sem o preço da borda; bebida e borda avulsa fora. A taxa
+    // de entrega nunca entra (ela nem está no carrinho).
+    function subtotalPizzasConvite(itens) {
+        var total = 0;
+        (Array.isArray(itens) ? itens : []).forEach(function(item) {
+            if (!itemEhPizzaContato(item)) return;
+            var preco = Number(item.preco) || 0;
+            if (!item.isPromo && !item.promo) preco -= (Number(item.bordaPreco) || 0);
+            var qtd = parseInt(item.qty !== undefined ? item.qty : item.qtd, 10);
+            total += Math.max(0, preco) * ((isFinite(qtd) && qtd > 0) ? qtd : 1);
+        });
+        return Math.round(total * 100) / 100;
+    }
+
+    function calcularDescontoConvite(itens, percentual) {
+        var p = Number(percentual);
+        if (!isFinite(p) || p <= 0 || p > 0.90) return 0;
+        return Math.round(subtotalPizzasConvite(itens) * p * 100) / 100;
+    }
+
+    // Regra do resgate (validação definitiva no envio): programa
+    // ativo, código existe, dono diferente do amigo, amigo CLIENTE
+    // NOVO (leitura do contato conhecida), pedido com pizza e amigo
+    // nunca resgatou antes (ou é o mesmo pedido tentando de novo).
+    function validarResgateConviteDados(dados) {
+        if (!dados || !dados.ativo) return { ok: false, motivo: 'desligado' };
+        if (!dados.codigoInfo || !dados.codigoInfo.donoNumero) return { ok: false, motivo: 'codigo-nao-encontrado' };
+        if (dados.codigoInfo.donoNumero === dados.numeroAmigo) return { ok: false, motivo: 'codigo-proprio' };
+        if (dados.selo !== 'CLIENTE NOVO') return { ok: false, motivo: 'amigo-nao-novo' };
+        if (!(dados.pizzas > 0)) return { ok: false, motivo: 'sem-pizza' };
+        if (dados.jaUsou && dados.jaUsou.pedidoId !== dados.pedidoId) return { ok: false, motivo: 'ja-resgatou' };
+        return { ok: true, motivo: '' };
+    }
+
+    function timeoutConviteMs(inicioEnvio, reservaMs) {
+        var restante = 5000 - (Date.now() - (inicioEnvio || Date.now())) - (reservaMs || 0);
+        return Math.max(250, Math.min(1500, restante));
+    }
+
+    // Um telefone = um código para sempre. Colisão de código gerado
+    // tenta outro; corrida de dois aparelhos no mesmo telefone
+    // devolve o código que venceu e apaga o órfão.
+    async function obterOuCriarCodigoConvite(db, numero, nome) {
+        var existenteSnap = await db.ref('convitesPorCliente/' + numero).once('value');
+        var existente = existenteSnap ? existenteSnap.val() : null;
+        if (existente && existente.codigo) return normalizarCodigoConvite(existente.codigo);
+        for (var tentativa = 0; tentativa < 10; tentativa++) {
+            var codigo = gerarCodigoConviteAleatorio();
+            var criadoEm = new Date().toISOString();
+            var resCodigo = await db.ref('convites/' + codigo).transaction(function(atual) {
+                if (atual) return; // colisão: aborta e tenta outro código
+                return { donoNumero: numero, donoNome: nome || '', criadoEm: criadoEm };
+            });
+            if (!resCodigo.committed) continue;
+            var resCliente = await db.ref('convitesPorCliente/' + numero).transaction(function(atual) {
+                if (atual && atual.codigo) return; // outro aparelho venceu
+                return { codigo: codigo, criadoEm: criadoEm };
+            });
+            if (resCliente.committed) return codigo;
+            var vencedor = resCliente.snapshot ? resCliente.snapshot.val() : null;
+            // Apaga o código órfão que acabamos de criar.
+            try {
+                await db.ref('convites/' + codigo).transaction(function(atual) {
+                    if (atual && atual.donoNumero === numero) return null;
+                    return atual;
+                });
+            } catch (e) {}
+            if (vencedor && vencedor.codigo) return normalizarCodigoConvite(vencedor.codigo);
+        }
+        throw new Error('Não consegui gerar um código agora');
+    }
+
+    // Grava o resgate + crédito com idempotência: o id do crédito é
+    // derivado do amigo (um resgate por amigo, para sempre), então
+    // retry/reenvio do mesmo pedido nunca duplica.
+    async function registrarResgateConviteFirebase(db, operacao) {
+        var creditoId = 'conv_' + operacao.amigoNumero;
+        var resUso = await db.ref('convitesUsados/' + operacao.amigoNumero).transaction(function(atual) {
+            if (atual) return; // já resgatou (mesmo pedido ou outro)
+            return {
+                codigo: operacao.codigo,
+                donoNumero: operacao.donoNumero,
+                pedidoId: operacao.pedidoId,
+                criadoEm: operacao.criadoEm || new Date().toISOString()
+            };
+        });
+        var uso = resUso.snapshot ? resUso.snapshot.val() : null;
+        if (!resUso.committed && (!uso || uso.pedidoId !== operacao.pedidoId)) {
+            return { creditou: false, motivo: 'ja-resgatou' };
+        }
+        var resCredito = await db.ref('creditosConvite/' + operacao.donoNumero + '/' + creditoId).transaction(function(atual) {
+            if (atual) return; // crédito já existe (retry)
+            return {
+                percentual: operacao.percentual,
+                status: 'disponivel',
+                donoNome: operacao.donoNome || '',
+                amigoNumero: operacao.amigoNumero,
+                amigoNome: operacao.amigoNome || '',
+                pedidoIdOrigem: operacao.pedidoId,
+                criadoEm: operacao.criadoEm || new Date().toISOString()
+            };
+        });
+        return { creditou: true, creditoId: creditoId, jaExistia: !resCredito.committed };
+    }
+
+    // Consome o crédito (disponivel -> usado). Mesmo pedido tentando
+    // de novo = ok. Usado por outro pedido = 'ja-usado' (o envio
+    // aborta para rever o total; nunca desconto duplicado).
+    async function consumirCreditoConviteFirebase(db, numero, creditoId, pedidoId) {
+        var res = await db.ref('creditosConvite/' + numero + '/' + creditoId).transaction(function(atual) {
+            if (!atual) return;
+            if (atual.status === 'usado') return; // decide pelo snapshot
+            if (atual.status !== 'disponivel') return;
+            var novo = Object.assign({}, atual);
+            novo.status = 'usado';
+            novo.pedidoIdUso = pedidoId;
+            novo.usadoEm = new Date().toISOString();
+            return novo;
+        });
+        var v = res.snapshot ? res.snapshot.val() : null;
+        if (v && v.status === 'usado' && v.pedidoIdUso === pedidoId) return { ok: true };
+        if (v && v.status === 'usado') return { ok: false, motivo: 'ja-usado' };
+        return { ok: false, motivo: 'indisponivel' };
+    }
+
+    function devolverCreditoConviteSelo10(db, numero, creditoId, pedidoId) {
+        if (!db || !numero || !creditoId || !pedidoId) return Promise.resolve(false);
+        return db.ref('creditosConvite/' + numero + '/' + creditoId).transaction(function(atual) {
+            if (!atual || atual.status !== 'usado' || atual.pedidoIdUso !== pedidoId) return atual;
+            var novo = Object.assign({}, atual);
+            novo.status = 'disponivel';
+            novo.pedidoIdUso = '';
+            novo.usadoEm = '';
+            novo.devolvidoEm = new Date().toISOString();
+            return novo;
+        }).then(function() { return true; }).catch(function() { return false; });
+    }
+    // CONVITE_FIM_FUNCOES
+
+    function carregarConvitesPendentesFirebase() {
+        try { var l = JSON.parse(localStorage.getItem(CHAVE_CONVITE_PENDENTES) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+    }
+    function salvarConvitesPendentesFirebase(lista) {
+        try { localStorage.setItem(CHAVE_CONVITE_PENDENTES, JSON.stringify(lista || [])); } catch (e) {}
+    }
+    function enfileirarConvitePendenteFirebase(operacao) {
+        var lista = carregarConvitesPendentesFirebase();
+        var jaTem = lista.some(function(op) { return op.amigoNumero === operacao.amigoNumero && op.pedidoId === operacao.pedidoId; });
+        if (!jaTem) { lista.push(operacao); salvarConvitesPendentesFirebase(lista); }
+    }
+    function enviarConvitesPendentesFirebase() {
+        if (sincronizandoConvitesFirebase) return;
+        var lista = carregarConvitesPendentesFirebase();
+        if (!lista.length) return;
+        var db = firebaseDbSelo10();
+        if (!db) return;
+        sincronizandoConvitesFirebase = true;
+        var operacao = lista[0];
+        promessaComTimeoutContato(registrarResgateConviteFirebase(db, operacao), 10000).then(function() {
+            var atual = carregarConvitesPendentesFirebase().filter(function(op) {
+                return !(op.amigoNumero === operacao.amigoNumero && op.pedidoId === operacao.pedidoId);
+            });
+            salvarConvitesPendentesFirebase(atual);
+            sincronizandoConvitesFirebase = false;
+            enviarConvitesPendentesFirebase();
+        }).catch(function() {
+            sincronizandoConvitesFirebase = false; /* fica na fila */
+        });
+    }
+
+    function codigoConviteRecebido() {
+        var input = document.getElementById('codigoConviteCheckout');
+        if (input && input.value.trim()) return normalizarCodigoConvite(input.value);
+        try { return normalizarCodigoConvite(localStorage.getItem(CHAVE_CONVITE_RECEBIDO) || ''); } catch (e) { return ''; }
+    }
+
+    function linkConviteCliente(codigo) {
+        var base = '';
+        try { base = window.location.origin + window.location.pathname; } catch (e) {}
+        if (!base || base.indexOf('null') === 0) base = String(window.location.href || '').split(/[?#]/)[0];
+        return base + '?convite=' + encodeURIComponent(codigo);
+    }
+
+    function atualizarConviteUI() {
+        var pct = percentualConviteTexto(CONFIG.convitePercentual);
+        document.querySelectorAll('.convite-percentual-texto').forEach(function(el) { el.textContent = pct; });
+        var banner = document.getElementById('conviteBannerHome');
+        if (banner) banner.style.display = CONFIG.conviteAtivo ? 'block' : 'none';
+        var box = document.getElementById('conviteCheckoutBox');
+        var codigoBox = document.getElementById('conviteCodigoBox');
+        var creditoBox = document.getElementById('creditoConviteBox');
+        var temCredito = creditosConviteCliente.length > 0;
+        if (box) box.style.display = (CONFIG.conviteAtivo || temCredito) ? 'block' : 'none';
+        if (codigoBox) codigoBox.style.display = CONFIG.conviteAtivo ? 'block' : 'none';
+        if (creditoBox) creditoBox.style.display = temCredito ? 'block' : 'none';
+        var input = document.getElementById('codigoConviteCheckout');
+        if (input && !input.value) {
+            var salvo = '';
+            try { salvo = localStorage.getItem(CHAVE_CONVITE_RECEBIDO) || ''; } catch (e) {}
+            if (salvo) input.value = normalizarCodigoConvite(salvo);
+        }
+        atualizarBannerCreditoConvite();
+        atualizarCaixaCreditoConvite();
+    }
+
+    function atualizarBannerCreditoConvite() {
+        var banner = document.getElementById('creditoConviteBannerHome');
+        var texto = document.getElementById('creditoConviteBannerTexto');
+        if (!banner) return;
+        if (!creditosConviteCliente.length) { banner.style.display = 'none'; return; }
+        var primeiro = creditosConviteCliente[0];
+        if (texto) texto.textContent = '🎁 Você ganhou ' + percentualConviteTexto(primeiro.percentual) + ' de desconto! Use no seu próximo pedido.';
+        banner.style.display = 'block';
+    }
+
+    function atualizarCaixaCreditoConvite() {
+        var texto = document.getElementById('creditoConviteTexto');
+        var btn = document.getElementById('btnUsarCreditoConvite');
+        if (!texto || !btn) return;
+        if (!creditosConviteCliente.length) { texto.textContent = ''; return; }
+        var credito = creditoConviteSelecionado || creditosConviteCliente[0];
+        var valor = calcularDescontoConvite(AppState.cart, credito.percentual);
+        texto.textContent = 'Desconto de ' + percentualConviteTexto(credito.percentual) + ' nas pizzas' +
+            (valor > 0 ? ' (-' + Utils.formatCurrency(valor) + ' neste pedido)' : '') +
+            (creditosConviteCliente.length > 1 ? '. Você tem ' + creditosConviteCliente.length + ' créditos; usa um por pedido.' : '.');
+        btn.textContent = usarCreditoConvite ? '✅ Desconto aplicado — tocar para tirar' : 'Usar neste pedido';
+        btn.style.background = usarCreditoConvite ? '#1E8449' : '#27AE60';
+    }
+
+    // Recalcula o total do checkout: crédito de convite OU cupom,
+    // nunca os dois. Sem nenhum dos dois, total = subtotal (igual
+    // a antes desta função existir).
+    function recalcularTotalPedidoConvite() {
+        _descontoCupomHtml = '';
+        _descontoConviteHtml = '';
+        var subtotal = _subtotalItensPedido || 0;
+        if (usarCreditoConvite && creditoConviteSelecionado) {
+            var desconto = calcularDescontoConvite(AppState.cart, creditoConviteSelecionado.percentual);
+            AppState.totalPedido = Math.round((subtotal - desconto) * 100) / 100;
+            if (desconto > 0) {
+                _descontoConviteHtml = '<div style="color: var(--success); font-size: 14px; margin-top: 10px;">🎁 Desconto de convite (' +
+                    percentualConviteTexto(creditoConviteSelecionado.percentual) + ' nas pizzas): -' + Utils.formatCurrency(desconto) + '</div>';
+            }
+        } else if (CONFIG.cupomAtivo && AppState.cupomAplicado) {
+            var descontoCupom = subtotal * CONFIG.cupomDesconto;
+            AppState.totalPedido = subtotal - descontoCupom;
+            _descontoCupomHtml = '<div style="color: var(--success); font-size: 14px; margin-top: 10px;"><i class="fas fa-ticket-alt"></i> Cupom ' +
+                CONFIG.cupomCodigo + ': -' + Utils.formatCurrency(descontoCupom) + '</div>';
+        } else {
+            AppState.totalPedido = subtotal;
+        }
+        atualizarCaixaCreditoConvite();
+    }
+
+    function alternarUsoCreditoConvite() {
+        if (!creditosConviteCliente.length) return;
+        if (!usarCreditoConvite) {
+            if (subtotalPizzasConvite(AppState.cart) <= 0) {
+                showToast('O desconto de convite vale só nas pizzas — adicione uma pizza para usar.', 'error');
+                return;
+            }
+            creditoConviteSelecionado = creditosConviteCliente[0];
+            usarCreditoConvite = true;
+            if (AppState.cupomAplicado) {
+                AppState.cupomAplicado = null;
+                try { localStorage.removeItem('pizzaria_cupom'); } catch (e) {}
+                showToast('Cupom removido: o desconto de convite não acumula com cupom.');
+            }
+        } else {
+            usarCreditoConvite = false;
+        }
+        recalcularTotalPedidoConvite();
+        renderResumoTotais();
+    }
+
+    async function buscarCreditosConviteCliente(forcar, numeroOverride) {
+        var numero = normalizarNumeroContato(numeroOverride || obterWhatsappClienteDigitos() ||
+            (function() { try { return localStorage.getItem('pizzaria_whatsapp_cliente') || ''; } catch (e) { return ''; } })());
+        if (!numero) {
+            creditosConviteCliente = [];
+            numeroCreditosConvite = '';
+            creditoConviteSelecionado = null;
+            usarCreditoConvite = false;
+            atualizarConviteUI();
+            return [];
+        }
+        if (!forcar && numero === numeroCreditosConvite && creditosConviteCliente.length) {
+            atualizarConviteUI();
+            return creditosConviteCliente;
+        }
+        var db = firebaseDbSelo10();
+        if (!db) return creditosConviteCliente;
+        try {
+            var snap = await promessaComTimeoutContato(db.ref('creditosConvite/' + numero).once('value'), 2500);
+            var dados = (snap && snap.val()) || {};
+            var lista = Object.keys(dados).map(function(id) {
+                var c = dados[id] || {};
+                return { creditoId: id, percentual: Number(c.percentual) || 0, status: c.status || '', criadoEm: c.criadoEm || '' };
+            }).filter(function(c) { return c.status === 'disponivel' && c.percentual > 0; });
+            lista.sort(function(a, b) { return String(a.criadoEm).localeCompare(String(b.criadoEm)); });
+            numeroCreditosConvite = numero;
+            creditosConviteCliente = lista;
+            if (creditoConviteSelecionado && !lista.some(function(c) { return c.creditoId === creditoConviteSelecionado.creditoId; })) {
+                creditoConviteSelecionado = null;
+                usarCreditoConvite = false;
+                recalcularTotalPedidoConvite();
+                renderResumoTotais();
+            }
+            atualizarConviteUI();
+            return lista;
+        } catch (e) {
+            console.warn('[Convite] Não consegui buscar créditos (segue sem bloquear):', e);
+            return creditosConviteCliente;
+        }
+    }
+
+    function conviteAoDigitarTelefoneCheckout() {
+        if (timerBuscaCreditosConvite) clearTimeout(timerBuscaCreditosConvite);
+        timerBuscaCreditosConvite = setTimeout(function() {
+            buscarCreditosConviteCliente(true);
+            validarCodigoConviteDigitado(false);
+        }, 700);
+    }
+
+    function aoDigitarCodigoConvite(input) {
+        var codigo = normalizarCodigoConvite(input ? input.value : '');
+        if (input) input.value = codigo;
+        try {
+            if (codigo) localStorage.setItem(CHAVE_CONVITE_RECEBIDO, codigo);
+            else localStorage.removeItem(CHAVE_CONVITE_RECEBIDO);
+        } catch (e) {}
+        var status = document.getElementById('codigoConviteStatus');
+        if (status) status.textContent = '';
+        if (timerValidacaoCodigoConvite) clearTimeout(timerValidacaoCodigoConvite);
+        if (codigo.length >= 6) {
+            timerValidacaoCodigoConvite = setTimeout(function() { validarCodigoConviteDigitado(true); }, 600);
+        }
+    }
+
+    async function validarCodigoConviteDigitado(avisar) {
+        var status = document.getElementById('codigoConviteStatus');
+        var codigo = codigoConviteRecebido();
+        if (!codigo || !CONFIG.conviteAtivo) { if (status) status.textContent = ''; return null; }
+        var numero = normalizarNumeroContato(obterWhatsappClienteDigitos());
+        var db = firebaseDbSelo10();
+        if (!db) return null;
+        try {
+            var snap = await promessaComTimeoutContato(db.ref('convites/' + codigo).once('value'), 2500);
+            var info = snap ? snap.val() : null;
+            if (!info || !info.donoNumero) {
+                if (status) { status.textContent = '⚠️ Código de convite não encontrado. Confira as letras.'; status.style.color = 'var(--danger)'; }
+                if (avisar) showToast('Código de convite não encontrado.', 'error');
+                return null;
+            }
+            if (numero && info.donoNumero === numero) {
+                if (status) { status.textContent = '⚠️ Esse código é seu — mande para um amigo usar.'; status.style.color = 'var(--danger)'; }
+                return info;
+            }
+            if (status) {
+                status.textContent = '✅ Convite de ' + (info.donoNome || 'um cliente') + ' reconhecido. Ele ganha o desconto depois do seu pedido com pizza.';
+                status.style.color = '#1E8449';
+            }
+            return info;
+        } catch (e) {
+            if (status) status.textContent = '';
+            return null;
+        }
+    }
+
+    function abrirPainelConvite() {
+        if (!CONFIG.conviteAtivo) return;
+        var nomeEl = document.getElementById('conviteNome');
+        var telEl = document.getElementById('conviteTelefone');
+        try {
+            if (nomeEl && !nomeEl.value) nomeEl.value = obterNomeCliente() || localStorage.getItem('pizzaria_nome_cliente') || '';
+            if (telEl && !telEl.value) telEl.value = formatarWhatsappBR(obterWhatsappClienteDigitos()) || localStorage.getItem('pizzaria_whatsapp_cliente') || '';
+        } catch (e) {}
+        atualizarConviteUI();
+        var modal = document.getElementById('conviteModal');
+        if (modal) modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function fecharPainelConvite() {
+        var modal = document.getElementById('conviteModal');
+        if (modal) modal.classList.remove('active');
+        if (!document.getElementById('confirmacaoOverlay').classList.contains('active')) document.body.style.overflow = '';
+    }
+
+    async function gerarOuMostrarMeuCodigoConvite() {
+        if (!CONFIG.conviteAtivo) { showToast('O Convide e ganhe está desligado no momento.', 'error'); return; }
+        var nome = (document.getElementById('conviteNome').value || '').trim();
+        var numero = normalizarNumeroContato(document.getElementById('conviteTelefone').value);
+        if (nome.length < 2) { showToast('Digite seu nome para gerar o código.', 'error'); return; }
+        if (!numero) { showToast('Digite seu WhatsApp com DDD.', 'error'); return; }
+        var btn = document.getElementById('btnGerarCodigoConvite');
+        if (btn) { btn.disabled = true; btn.textContent = 'Buscando seu código...'; }
+        try {
+            var db = firebaseDbSelo10();
+            if (!db) throw new Error('Firebase indisponível');
+            var codigo = await promessaComTimeoutContato(obterOuCriarCodigoConvite(db, numero, nome), 10000);
+            meuCodigoConviteAtual = codigo;
+            try {
+                localStorage.setItem('pizzaria_nome_cliente', nome);
+                localStorage.setItem('pizzaria_whatsapp_cliente', formatarWhatsappBR(numero.slice(2)));
+            } catch (e) {}
+            document.getElementById('meuCodigoConvite').textContent = codigo;
+            document.getElementById('meuCodigoConviteBox').style.display = 'block';
+            var creditos = await buscarCreditosConviteCliente(true, numero);
+            var texto = document.getElementById('meusCreditosConviteTexto');
+            if (texto) texto.textContent = creditos.length
+                ? '🎁 Você tem ' + creditos.length + ' desconto(s) de convite disponível(is) para usar no próximo pedido com pizza!'
+                : 'Quando um amigo pedir pizza com esse código, seu desconto aparece aqui e no checkout.';
+        } catch (e) {
+            console.warn('[Convite] Falha ao gerar código:', e);
+            showToast('Não consegui gerar seu código agora — confira a internet e tente de novo.', 'error');
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Ver meu código'; }
+        }
+    }
+
+    function copiarTextoConvite(texto, mensagem) {
+        function fallback() {
+            var a = document.createElement('textarea');
+            a.value = texto; document.body.appendChild(a); a.select();
+            try { document.execCommand('copy'); showToast(mensagem); } catch (e) {}
+            document.body.removeChild(a);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(texto).then(function() { showToast(mensagem); }, fallback);
+        } else fallback();
+    }
+
+    function copiarMeuCodigoConvite() {
+        if (meuCodigoConviteAtual) copiarTextoConvite(meuCodigoConviteAtual, 'Código copiado!');
+    }
+    function copiarLinkConvite() {
+        if (meuCodigoConviteAtual) copiarTextoConvite(linkConviteCliente(meuCodigoConviteAtual), 'Link do convite copiado!');
+    }
+    function compartilharConviteWhatsApp() {
+        if (!meuCodigoConviteAtual) return;
+        var texto = 'Oi! Peça sua pizza na Perfect Pizzaria com o meu código de convite ' + meuCodigoConviteAtual +
+            ': ' + linkConviteCliente(meuCodigoConviteAtual);
+        window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+    }
+
+    function inicializarConvite() {
+        try {
+            var params = new URLSearchParams(window.location.search);
+            var codigoUrl = normalizarCodigoConvite(params.get('convite') || '');
+            if (codigoUrl) {
+                localStorage.setItem(CHAVE_CONVITE_RECEBIDO, codigoUrl);
+                params.delete('convite');
+                var novaUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash;
+                history.replaceState({}, '', novaUrl);
+                setTimeout(function() { showToast('🎁 Código de convite guardado! Ele entra no seu pedido com pizza.'); }, 800);
+            }
+        } catch (e) {}
+        atualizarConviteUI();
+        buscarCreditosConviteCliente(false);
+        try { enviarConvitesPendentesFirebase(); } catch (e) {}
+    }
+
+    // Prepara convite + crédito deste pedido dentro do orçamento de
+    // 5s do envio. Devolve { abortar: true } só quando o crédito já
+    // foi usado em outro aparelho (rever o total). Falha de rede no
+    // convite nunca trava o pedido: segue sem crédito/desconto.
+    async function prepararConvitePedidoAtual(contato, endereco, stampCodes, inicioEnvio) {
+        var numero = normalizarNumeroContato(obterWhatsappClienteDigitos());
+        var nome = obterNomeCliente();
+        var pizzas = contarPizzasItensContato(AppState.cart);
+        var codigoDigitado = CONFIG.conviteAtivo ? codigoConviteRecebido() : '';
+        var creditoId = (usarCreditoConvite && creditoConviteSelecionado) ? creditoConviteSelecionado.creditoId : '';
+        var assinatura = assinaturaContatoPedidoAtual(numero) + '::' + codigoDigitado + '::' + creditoId + '::' + subtotalPizzasConvite(AppState.cart);
+        if (convitePedidoAtual && convitePedidoAtual.assinatura === assinatura && convitePedidoAtual.codigoPedido) {
+            codigoPedidoPreGeradoConvite = convitePedidoAtual.codigoPedido;
+            ultimoCodigoPedidoPDV = convitePedidoAtual.codigoPedido;
+            if (!convitePedidoAtual.descontoFalhouRede) return convitePedidoAtual;
+            // Rede falhou antes: tenta consumir de novo nesta tentativa.
+        } else {
+            if (convitePedidoAtual && convitePedidoAtual.desconto && convitePedidoAtual.numero) {
+                var dbAntigo = firebaseDbSelo10();
+                if (dbAntigo) {
+                    try { await promessaComTimeoutContato(devolverCreditoConviteSelo10(dbAntigo, convitePedidoAtual.numero, convitePedidoAtual.desconto.creditoId, convitePedidoAtual.codigoPedido), timeoutConviteMs(inicioEnvio, 2200)); } catch (e) {}
+                }
+            }
+            convitePedidoAtual = null;
+            codigoPedidoPreGeradoConvite = '';
+        }
+        var codigoPedido = (convitePedidoAtual && convitePedidoAtual.codigoPedido) || gerarCodigoPedidoPDV(endereco, stampCodes);
+        codigoPedidoPreGeradoConvite = codigoPedido;
+        var atual = {
+            assinatura: assinatura,
+            codigoPedido: codigoPedido,
+            numero: numero,
+            resgate: null,
+            desconto: null,
+            descontoFalhouRede: false,
+            abortar: false
+        };
+        convitePedidoAtual = atual;
+        var db = firebaseDbSelo10();
+        if (!db || !numero) return atual;
+
+        // --- Resgate do amigo (quem convidou ganha) ---
+        if (codigoDigitado && pizzas > 0 && contato && contato.selo === 'CLIENTE NOVO') {
+            try {
+                var timeout = timeoutConviteMs(inicioEnvio, 2200);
+                var leituras = await promessaComTimeoutContato(Promise.all([
+                    db.ref('convites/' + codigoDigitado).once('value'),
+                    db.ref('convitesUsados/' + numero).once('value')
+                ]), timeout);
+                var info = leituras[0] ? leituras[0].val() : null;
+                var jaUsou = leituras[1] ? leituras[1].val() : null;
+                var validacao = validarResgateConviteDados({
+                    ativo: CONFIG.conviteAtivo,
+                    codigoInfo: info,
+                    numeroAmigo: numero,
+                    selo: contato.selo,
+                    pizzas: pizzas,
+                    jaUsou: jaUsou,
+                    pedidoId: codigoPedido
+                });
+                if (validacao.ok) {
+                    atual.resgate = {
+                        codigo: codigoDigitado,
+                        donoNumero: info.donoNumero,
+                        donoNome: info.donoNome || '',
+                        amigoNumero: numero,
+                        amigoNome: nome,
+                        pedidoId: codigoPedido,
+                        percentual: CONFIG.convitePercentual,
+                        criadoEm: new Date().toISOString()
+                    };
+                }
+            } catch (e) {
+                console.warn('[Convite] Validação do código falhou (pedido segue sem crédito):', e);
+                atual.resgate = null;
+            }
+        }
+
+        // --- Uso do crédito de quem convidou ---
+        if (usarCreditoConvite && (!creditoConviteSelecionado || numeroCreditosConvite !== numero ||
+                calcularDescontoConvite(AppState.cart, creditoConviteSelecionado.percentual) <= 0)) {
+            // Telefone trocado ou carrinho sem pizza: tira o desconto
+            // do total em vez de vender com desconto não consumido.
+            usarCreditoConvite = false;
+            recalcularTotalPedidoConvite();
+            renderResumoTotais();
+            codigoPedidoPreGeradoConvite = '';
+            atual.codigoPedido = gerarCodigoPedidoPDV(endereco, stampCodes);
+            codigoPedidoPreGeradoConvite = atual.codigoPedido;
+            if (atual.resgate) atual.resgate.pedidoId = atual.codigoPedido;
+        }
+        if (usarCreditoConvite && creditoConviteSelecionado && numeroCreditosConvite === numero) {
+            var valorDesconto = calcularDescontoConvite(AppState.cart, creditoConviteSelecionado.percentual);
+            if (valorDesconto > 0) {
+                var creditoIdConsumo = creditoConviteSelecionado.creditoId;
+                try {
+                    var resultado = await promessaComTimeoutContato(
+                        consumirCreditoConviteFirebase(db, numero, creditoIdConsumo, codigoPedido),
+                        timeoutConviteMs(inicioEnvio, 1200)
+                    );
+                    if (resultado.ok) {
+                        atual.desconto = {
+                            percentual: creditoConviteSelecionado.percentual,
+                            valor: valorDesconto,
+                            creditoId: creditoIdConsumo,
+                            numero: numero
+                        };
+                        atual.descontoFalhouRede = false;
+                    } else if (resultado.motivo === 'ja-usado') {
+                        atual.abortar = true;
+                        usarCreditoConvite = false;
+                        creditoConviteSelecionado = null;
+                        recalcularTotalPedidoConvite();
+                        renderResumoTotais();
+                        try { buscarCreditosConviteCliente(true); } catch (e2) {}
+                    } else {
+                        atual.descontoFalhouRede = true;
+                    }
+                } catch (e) {
+                    console.warn('[Convite] Consumo do crédito falhou (pedido segue sem desconto):', e);
+                    atual.descontoFalhouRede = true;
+                    // Se a transação confirmar depois do timeout, devolve.
+                    devolverCreditoConviteSelo10(db, numero, creditoIdConsumo, codigoPedido);
+                }
+                if (atual.descontoFalhouRede && !atual.abortar) {
+                    usarCreditoConvite = false;
+                    recalcularTotalPedidoConvite();
+                    renderResumoTotais();
+                    // Total mudou: gera código novo do pedido com o
+                    // total certo (o resgate acompanha o id novo).
+                    codigoPedidoPreGeradoConvite = '';
+                    atual.codigoPedido = gerarCodigoPedidoPDV(endereco, stampCodes);
+                    codigoPedidoPreGeradoConvite = atual.codigoPedido;
+                    if (atual.resgate) atual.resgate.pedidoId = atual.codigoPedido;
+                    showToast('Não consegui confirmar seu desconto de convite agora — o pedido segue sem ele e o crédito continua seu.', 'error');
+                }
+            }
+        }
+        return atual;
+    }
+
+    // Grava o resgate (fila primeiro: se a aba congelar ao abrir o
+    // WhatsApp, a operação já está guardada para tentar de novo).
+    function registrarResgateConviteAtual() {
+        if (!convitePedidoAtual || !convitePedidoAtual.resgate) return;
+        enfileirarConvitePendenteFirebase(convitePedidoAtual.resgate);
+        try { enviarConvitesPendentesFirebase(); } catch (e) {}
+    }
+
+    function limparConviteAposPedidoEnviado() {
+        if (convitePedidoAtual && convitePedidoAtual.resgate) {
+            try { localStorage.removeItem(CHAVE_CONVITE_RECEBIDO); } catch (e) {}
+            var input = document.getElementById('codigoConviteCheckout');
+            if (input) input.value = '';
+            var status = document.getElementById('codigoConviteStatus');
+            if (status) status.textContent = '';
+        }
+        if (convitePedidoAtual && convitePedidoAtual.desconto) {
+            var usadoId = convitePedidoAtual.desconto.creditoId;
+            creditosConviteCliente = creditosConviteCliente.filter(function(c) { return c.creditoId !== usadoId; });
+            creditoConviteSelecionado = null;
+            usarCreditoConvite = false;
+        }
+        convitePedidoAtual = null;
+        codigoPedidoPreGeradoConvite = '';
+        atualizarConviteUI();
+    }
+
+    // ==========================================
     // CUPOM
     // ==========================================
     function aplicarCupom(codigo) {
@@ -12821,7 +13617,13 @@
         }
         
         if (codigo.toUpperCase() === CONFIG.cupomCodigo) {
+            if (usarCreditoConvite) {
+                usarCreditoConvite = false;
+                showToast('Desconto de convite removido: ele não acumula com cupom.');
+            }
             AppState.cupomAplicado = true;
+            recalcularTotalPedidoConvite();
+            renderResumoTotais();
             localStorage.setItem('pizzaria_cupom', JSON.stringify({ codigo, data: new Date().toISOString() }));
             showToast(`🎉 Cupom ${codigo} aplicado! ${(CONFIG.cupomDesconto * 100)}% de desconto`);
             return true;
@@ -14112,6 +14914,12 @@ function closeLastOrdersModal() {
 
         if (CONFIG.cupomAtivo && AppState.cupomAplicado) {
             mensagem += `*🎟️ Desconto aplicado:* ${CONFIG.cupomCodigo}%0A`;
+        }
+        if (convitePedidoAtual && convitePedidoAtual.desconto) {
+            mensagem += `*🎁 Desconto de convite:* ${percentualConviteTexto(convitePedidoAtual.desconto.percentual).replace('%','%25')} nas pizzas (-${Utils.formatCurrency(convitePedidoAtual.desconto.valor)})%0A`;
+        }
+        if (convitePedidoAtual && convitePedidoAtual.resgate) {
+            mensagem += `*🎁 Convite:* código ${convitePedidoAtual.resgate.codigo}${convitePedidoAtual.resgate.donoNome ? ' (indicado por ' + encodeURIComponent(convitePedidoAtual.resgate.donoNome) + ')' : ''}%0A`;
         }
 
         // Fidelidade
