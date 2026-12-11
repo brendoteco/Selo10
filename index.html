@@ -8524,8 +8524,12 @@
                 // Taxas de entrega: se a tabela mudou (ex.: o dono mudou
                 // o valor de uma área no PDV e publicou), aplica a tabela
                 // nova e redesenha o seletor de quadra, mantendo a quadra
-                // já escolhida pelo cliente. Se ele já está em entrega,
-                // o total do pedido é recalculado com o valor novo.
+                // já escolhida pelo cliente. Se a área escolhida foi
+                // desativada/removida, a taxa já selecionada neste pedido
+                // é mantida (preencherSeletorQuadra preserva a opção);
+                // clientes novos não veem mais a área. Se ele já está em
+                // entrega e a área continua na tabela, o total é
+                // recalculado com o valor novo.
                 var chaveTaxas = JSON.stringify({ t: dados.taxasEntrega || [], d: dados.distanciaMaximaKm, p: dados.taxaPadrao });
                 if (chaveTaxas !== configTaxasVersao) {
                     configTaxasVersao = chaveTaxas;
@@ -8554,16 +8558,21 @@
     // ==========================================
     var TAXAS_ENTREGA_FALLBACK = {"distanciaMaximaKm":20,"taxasEntrega":[{"area":"Q 101","valor":4.0,"distanciaKm":1.0},{"area":"Q 102","valor":4.0,"distanciaKm":0.9},{"area":"Q 103","valor":4.0,"distanciaKm":0.5},{"area":"Q 105","valor":6.0,"distanciaKm":1.3},{"area":"Q 200","valor":6.0,"distanciaKm":1.3},{"area":"Q 202","valor":4.0,"distanciaKm":0.8},{"area":"Q 204","valor":4.0,"distanciaKm":0.4},{"area":"Q 205","valor":4.0,"distanciaKm":0.2},{"area":"Q 206","valor":4.0,"distanciaKm":0.5},{"area":"Q 300","valor":6.0,"distanciaKm":1.2},{"area":"Q 401","valor":4.0,"distanciaKm":1.0},{"area":"Q 402","valor":6.0,"distanciaKm":1.3},{"area":"Q 403","valor":4.0,"distanciaKm":0.5},{"area":"Q 404","valor":4.0,"distanciaKm":0.9},{"area":"Q 405","valor":4.0,"distanciaKm":0.8},{"area":"Q 600","valor":6.0,"distanciaKm":1.5},{"area":"Q 601","valor":6.0,"distanciaKm":1.6},{"area":"Q 602","valor":6.0,"distanciaKm":1.3},{"area":"Q 604","valor":6.0,"distanciaKm":1.3},{"area":"Q 605","valor":6.0,"distanciaKm":1.1},{"area":"Q 801","valor":7.0,"distanciaKm":2.1},{"area":"Q 802","valor":7.0,"distanciaKm":2.3},{"area":"Q 803","valor":7.0,"distanciaKm":2.2},{"area":"Q 804","valor":6.0,"distanciaKm":1.7},{"area":"Riacho Fundo II","valor":6.0,"distanciaKm":1.8},{"area":"Samambaia","valor":9.0,"distanciaKm":4.1},{"area":"Riacho Fundo","valor":15.0,"distanciaKm":5.8},{"area":"Taguatinga","valor":20.0,"distanciaKm":8.2},{"area":"Ceilândia","valor":22.0,"distanciaKm":10.8},{"area":"Núcleo Bandeirante","valor":22.0,"distanciaKm":11.2},{"area":"Gama","valor":22.0,"distanciaKm":12.2},{"area":"Santa Maria","valor":22.0,"distanciaKm":13.5}],"taxaPadrao":null};
     var TAXAS_ENTREGA = { taxas: [], taxaPadrao: null, distanciaMaximaKm: null };
+    // Última quadra/taxa escolhida neste pedido. Se o dono desativar
+    // a área e publicar com a página aberta, ela some do seletor para
+    // escolhas novas, mas a taxa já selecionada continua valendo aqui.
+    var _ultimaTaxaQuadraSelecionada = null;
 
     function normalizarTaxasEntrega(dados) {
         if (!dados || !Array.isArray(dados.taxasEntrega)) return null;
         var linhas = dados.taxasEntrega.filter(function(l){
-            return l && typeof l.area === 'string' && l.area.trim() && typeof l.valor === 'number' && !isNaN(l.valor) && l.valor >= 0;
+            return l && l.ativa !== false && typeof l.area === 'string' && l.area.trim() && typeof l.valor === 'number' && !isNaN(l.valor) && l.valor >= 0;
         }).map(function(l){
             var dist = (typeof l.distanciaKm === 'number' && !isNaN(l.distanciaKm) && l.distanciaKm >= 0) ? Math.round(l.distanciaKm * 10) / 10 : null;
             return { area: l.area.trim(), valor: l.valor, distanciaKm: dist };
         });
-        if (!linhas.length) return null;
+        // Tabela vazia é válida (todas as áreas desativadas): não pode
+        // manter a cópia embutida oferecendo áreas que o dono tirou.
         var limite = (typeof dados.distanciaMaximaKm === 'number' && !isNaN(dados.distanciaMaximaKm) && dados.distanciaMaximaKm > 0) ? dados.distanciaMaximaKm : null;
         return { taxas: linhas, taxaPadrao: (typeof dados.taxaPadrao === 'number' && dados.taxaPadrao >= 0) ? dados.taxaPadrao : null, distanciaMaximaKm: limite };
     }
@@ -11293,17 +11302,34 @@
         var sel = document.getElementById('quadraEntrega');
         if (!sel) return;
         var atual = sel.value;
+        var areasNaTabela = {};
+        (TAXAS_ENTREGA.taxas || []).forEach(function(l){ areasNaTabela[l.area] = true; });
+        // Área desativada/removida depois de o cliente já ter escolhido:
+        // mantém só neste pedido a opção e a taxa já selecionadas. Quem
+        // abre o site depois não vê a área no seletor.
+        var preservarAtual = !!(atual && atual !== 'outra' && !areasNaTabela[atual]
+            && _ultimaTaxaQuadraSelecionada && _ultimaTaxaQuadraSelecionada.area === atual
+            && typeof _ultimaTaxaQuadraSelecionada.valor === 'number');
+        if (!preservarAtual && (!_ultimaTaxaQuadraSelecionada || _ultimaTaxaQuadraSelecionada.area !== atual || areasNaTabela[atual])) {
+            _ultimaTaxaQuadraSelecionada = null;
+        }
         var html = '<option value="">Selecione sua quadra…</option>';
         (TAXAS_ENTREGA.taxas || []).forEach(function(l){
             var fora = areaForaDoLimite(l.area);
             html += '<option value="' + l.area.replace(/"/g, '&quot;') + '">' + l.area + ' — R$ ' + Number(l.valor).toFixed(2).replace('.', ',') + (fora ? ' (fora do limite de ' + formatarKm(fora.limite) + ')' : '') + '</option>';
         });
+        if (preservarAtual) {
+            html += '<option value="' + atual.replace(/"/g, '&quot;') + '">' + atual + ' — R$ ' + Number(_ultimaTaxaQuadraSelecionada.valor).toFixed(2).replace('.', ',') + ' (já selecionada)</option>';
+        }
         html += '<option value="outra">Outra / não sei</option>';
         sel.innerHTML = html;
         if (atual) sel.value = atual;
     }
 
     function selecionarQuadraEntrega(valor) {
+        if (_ultimaTaxaQuadraSelecionada && valor !== _ultimaTaxaQuadraSelecionada.area) {
+            _ultimaTaxaQuadraSelecionada = null;
+        }
         atualizarTaxaEntrega();
     }
 
@@ -11327,6 +11353,9 @@
         if (escolha && escolha !== 'outra') {
             AppState.quadraEntrega = escolha;
             AppState.taxaEntrega = buscarTaxaPorArea(escolha);
+            if (AppState.taxaEntrega === null && _ultimaTaxaQuadraSelecionada && _ultimaTaxaQuadraSelecionada.area === escolha) {
+                AppState.taxaEntrega = _ultimaTaxaQuadraSelecionada.valor;
+            }
         } else if (escolha === 'outra') {
             AppState.quadraEntrega = 'Outra';
             AppState.taxaEntrega = null;
@@ -11350,6 +11379,11 @@
                 AppState.entregaForaDoLimite = true;
                 AppState.taxaEntrega = null;
             }
+        }
+        if (AppState.quadraEntrega && AppState.quadraEntrega !== 'Outra' && typeof AppState.taxaEntrega === 'number') {
+            _ultimaTaxaQuadraSelecionada = { area: AppState.quadraEntrega, valor: AppState.taxaEntrega };
+        } else if (!AppState.quadraEntrega || AppState.quadraEntrega === 'Outra') {
+            _ultimaTaxaQuadraSelecionada = null;
         }
         renderResumoTotais();
         atualizarCaixaTaxa();
@@ -11606,6 +11640,7 @@
         // Taxa de entrega: recomeça a cada abertura da confirmação
         AppState.taxaEntrega = null;
         AppState.quadraEntrega = '';
+        _ultimaTaxaQuadraSelecionada = null;
         AppState.entregaForaDoLimite = false;
         preencherSeletorQuadra();
         var selQuadraEntrega = document.getElementById('quadraEntrega');
