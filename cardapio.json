@@ -357,5 +357,14 @@
     "descricao": "Refrigerante Sprite lata, 350ml.",
     "imagem": "imagens/bebidas/sprite-lata-350ml.jpg",
     "destaque": false
+  },
+  {
+    "id": 40,
+    "nome": "Coca-Cola 1,5L",
+    "categoria": "bebidas",
+    "preco": 15,
+    "descricao": "Refrigerante Coca-Cola, 1,5 litro.",
+    "imagem": "",
+    "destaque": false
   }
 ]
