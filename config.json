@@ -137,6 +137,11 @@
       "distanciaKm": 12.2
     },
     {
+      "area": "Monjolo",
+      "valor": 13,
+      "distanciaKm": null
+    },
+    {
       "area": "Núcleo Bandeirante",
       "valor": 22,
       "distanciaKm": 11.2
