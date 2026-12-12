@@ -105,7 +105,7 @@
     "categoria": "pizzas",
     "preco": 69.9,
     "descricao": "Molho, frango desfiado regado com tempero, coberto com catupiry, mussarela e orégano.",
-    "imagem": "imagens/foto-todas.jpg",
+    "imagem": "imagens/1000539217.jpg",
     "destaque": false,
     "precoGrande": 75.9
   },
@@ -367,5 +367,14 @@
     "imagem": "imagens/1000539090.jpg",
     "destaque": false,
     "precoGrande": 82.9
+  },
+  {
+    "id": 42,
+    "nome": "Coca-Cola 1,5L",
+    "categoria": "bebidas",
+    "preco": 15,
+    "descricao": "Refrigerante Coca-Cola, 1,5 litro.",
+    "imagem": "",
+    "destaque": false
   }
 ]
