@@ -8902,6 +8902,8 @@
         checkOpeningHours();
         loadSavedData();
         try { inicializarConvite(); } catch (e) { console.warn('[Convite] Inicialização falhou:', e); }
+        try { inicializarEstatisticasSelo10(); } catch (e) {}
+        try { iniciarPresencaSelo10(); } catch (e) {}
         renderMenu();
         setupEventListeners();
         showPromotions();
@@ -9759,10 +9761,372 @@
     }
 
     // ==========================================
+    // ESTATÍSTICAS DE VISITAS (para o PDV > Config > Visitas)
+    // Contadores agregados por dia (fuso de Brasília) no Firebase
+    // em estatisticasSelo10/<AAAA-MM-DD>, SEM dado pessoal:
+    // pessoas (aparelhos únicos no dia), visitas (sessões),
+    // adicionaram / tentaramPedir / pediramSessoes (sessões que
+    // chegaram em cada etapa, 1x por sessão), pediram (pedidos) e
+    // itens/<slug> {nome, categoria, adicionadas} — pizza de
+    // vários sabores conta cada sabor. Tudo com fila de retry e
+    // silencioso: estatística nunca trava nem atrasa o pedido.
+    // ==========================================
+    var ESTATISTICAS_NODE = 'estatisticasSelo10';
+    var CHAVE_ESTATISTICAS_PENDENTES = 'selo10_estatisticas_pendentes';
+    var estatisticasMapaCarrinho = null; // id -> qty (foto p/ diff)
+    var enviandoEstatisticas = false;
+    var timerEnvioEstatisticas = null;
+
+    function estatisticasAtivasSelo10() {
+        try {
+            var params = new URLSearchParams(window.location.search || '');
+            if (params.has('admin')) return false;
+            if (String(window.location.pathname || '').toLowerCase().indexOf('admin') >= 0) return false;
+        } catch (e) {}
+        return true;
+    }
+
+    function diaEstatisticasSelo10(data) {
+        try {
+            var d = data ? new Date(data) : new Date();
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+        } catch (e) { return ''; }
+    }
+
+    function slugItemEstatistica(nome) {
+        var slug = String(nome || 'item')
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 60)
+            .replace(/-+$/g, '');
+        return slug || 'item';
+    }
+
+    // O que um item do carrinho conta no ranking, por unidade
+    // adicionada: combo conta como combo; pizza conta cada sabor;
+    // bebida/borda contam pelo nome.
+    function extrairItensEstatistica(item, delta) {
+        if (!item || !(delta > 0)) return [];
+        if (item.isPromo) return [{ nome: 'Combo Família', categoria: 'combo', qtd: delta }];
+        var saida = [];
+        if (item.isMontarDoZero) {
+            saida.push({ nome: 'Pizza Montada do Zero', categoria: 'pizza', qtd: delta });
+        } else if (Array.isArray(item.flavors) && item.flavors.length) {
+            item.flavors.forEach(function(sabor) {
+                if (sabor) saida.push({ nome: String(sabor), categoria: 'pizza', qtd: delta });
+            });
+        } else {
+            var nome = item.cardapioNome || String(item.nome || 'Item').replace(/\s*\((Média|Grande)[^)]*\)\s*$/, '').trim();
+            var categoria = item.categoria || (item.tamanho ? 'pizza' : 'outros');
+            saida.push({ nome: nome || 'Item', categoria: String(categoria), qtd: delta });
+        }
+        if (item.borda && !/sem borda/i.test(String(item.borda))) {
+            saida.push({ nome: String(item.borda), categoria: 'borda', qtd: delta });
+        }
+        return saida;
+    }
+
+    function carregarEstatisticasPendentes() {
+        try { var l = JSON.parse(localStorage.getItem(CHAVE_ESTATISTICAS_PENDENTES) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+    }
+    function salvarEstatisticasPendentes(lista) {
+        try { localStorage.setItem(CHAVE_ESTATISTICAS_PENDENTES, JSON.stringify(lista || [])); } catch (e) {}
+    }
+
+    function enfileirarEstatistica(operacao) {
+        try {
+            if (!estatisticasAtivasSelo10()) return;
+            var dia = diaEstatisticasSelo10();
+            if (!dia) return;
+            var lista = carregarEstatisticasPendentes();
+            operacao.dia = dia;
+            operacao.id = 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+            lista.push(operacao);
+            // Fila não pode crescer sem fim num aparelho esquecido.
+            if (lista.length > 500) lista = lista.slice(lista.length - 500);
+            salvarEstatisticasPendentes(lista);
+            agendarEnvioEstatisticas();
+        } catch (e) {}
+    }
+
+    function agendarEnvioEstatisticas() {
+        if (timerEnvioEstatisticas !== null) return;
+        timerEnvioEstatisticas = setTimeout(function() {
+            timerEnvioEstatisticas = null;
+            enviarEstatisticasPendentesFirebase();
+        }, 1200);
+    }
+
+    // Aplica um lote de operações do mesmo dia no objeto do dia
+    // (função pura, usada dentro da transação do Firebase).
+    function aplicarOperacoesEstatisticas(atual, operacoes) {
+        var dados = (atual && typeof atual === 'object') ? atual : {};
+        (operacoes || []).forEach(function(op) {
+            if (!op) return;
+            if (op.campo) {
+                dados[op.campo] = (Number(dados[op.campo]) || 0) + 1;
+            } else if (op.slug) {
+                if (!dados.itens || typeof dados.itens !== 'object') dados.itens = {};
+                var item = dados.itens[op.slug] || {};
+                item.nome = op.nome || item.nome || op.slug;
+                item.categoria = op.categoria || item.categoria || '';
+                item.adicionadas = (Number(item.adicionadas) || 0) + (Number(op.qtd) || 1);
+                dados.itens[op.slug] = item;
+            }
+        });
+        return dados;
+    }
+
+    function enviarEstatisticasPendentesFirebase() {
+        try {
+            if (enviandoEstatisticas) return;
+            var lista = carregarEstatisticasPendentes();
+            if (!lista.length) return;
+            var db = firebaseDbSelo10();
+            if (!db) return;
+            enviandoEstatisticas = true;
+            var porDia = {};
+            lista.forEach(function(op) {
+                if (!op || !op.dia) return;
+                if (!porDia[op.dia]) porDia[op.dia] = [];
+                porDia[op.dia].push(op);
+            });
+            var dias = Object.keys(porDia);
+            var enviadosIds = {};
+            var promessas = dias.map(function(dia) {
+                var ops = porDia[dia];
+                return db.ref(ESTATISTICAS_NODE + '/' + dia).transaction(function(atual) {
+                    return aplicarOperacoesEstatisticas(atual, ops);
+                }).then(function() {
+                    ops.forEach(function(op) { enviadosIds[op.id] = true; });
+                });
+            });
+            Promise.all(promessas).then(function() {
+                var restantes = carregarEstatisticasPendentes().filter(function(op) { return !enviadosIds[op.id]; });
+                salvarEstatisticasPendentes(restantes);
+                enviandoEstatisticas = false;
+                if (restantes.length) agendarEnvioEstatisticas();
+            }).catch(function() {
+                enviandoEstatisticas = false; // fica na fila p/ próxima vez
+            });
+        } catch (e) { enviandoEstatisticas = false; }
+    }
+
+    // Etapa do funil: uma vez por sessão (e por dia).
+    function registrarEtapaEstatistica(campo) {
+        try {
+            if (!estatisticasAtivasSelo10()) return;
+            var dia = diaEstatisticasSelo10();
+            if (!dia) return;
+            var chave = 'selo10_stats_' + campo + '_' + dia;
+            if (sessionStorage.getItem(chave)) return;
+            sessionStorage.setItem(chave, '1');
+            enfileirarEstatistica({ campo: campo });
+        } catch (e) {}
+    }
+
+    function registrarItemAvulsoEstatistica(nome, categoria) {
+        try {
+            if (!nome) return;
+            enfileirarEstatistica({ slug: slugItemEstatistica(nome), nome: String(nome), categoria: String(categoria || ''), qtd: 1 });
+        } catch (e) {}
+    }
+
+    function fotoCarrinhoEstatisticas() {
+        var mapa = {};
+        (AppState.cart || []).forEach(function(item) {
+            var chave = String(item.id !== undefined && item.id !== null ? item.id : (item.nome || 'item'));
+            mapa[chave] = (mapa[chave] || 0) + (Number(item.qty) || 1);
+        });
+        return mapa;
+    }
+
+    // Chamado a cada saveCart: compara a foto anterior do carrinho
+    // e conta só o que foi ADICIONADO (item novo ou quantidade que
+    // aumentou). Remover/diminuir não conta; carrinho restaurado
+    // ao abrir o site não conta (a foto inicial é semeada).
+    function registrarAdicoesEstatisticas() {
+        try {
+            if (!estatisticasAtivasSelo10()) return;
+            var atual = fotoCarrinhoEstatisticas();
+            if (!estatisticasMapaCarrinho) {
+                estatisticasMapaCarrinho = atual;
+                return;
+            }
+            var anterior = estatisticasMapaCarrinho;
+            estatisticasMapaCarrinho = atual;
+            var adicionouAlgo = false;
+            (AppState.cart || []).forEach(function(item) {
+                var chave = String(item.id !== undefined && item.id !== null ? item.id : (item.nome || 'item'));
+                var delta = (Number(item.qty) || 1) - (anterior[chave] || 0);
+                if (delta <= 0) return;
+                adicionouAlgo = true;
+                extrairItensEstatistica(item, delta).forEach(function(contagem) {
+                    enfileirarEstatistica({
+                        slug: slugItemEstatistica(contagem.nome),
+                        nome: contagem.nome,
+                        categoria: contagem.categoria,
+                        qtd: contagem.qtd
+                    });
+                });
+            });
+            if (adicionouAlgo) { registrarEtapaEstatistica('adicionaram'); try { atualizarEtapaPresenca('carrinho'); } catch (e) {} }
+        } catch (e) {}
+    }
+
+    function registrarPedidoConcluidoEstatistica() {
+        try {
+            enfileirarEstatistica({ campo: 'pediram' });
+            registrarEtapaEstatistica('pediramSessoes');
+        } catch (e) {}
+    }
+
+    function inicializarEstatisticasSelo10() {
+        try {
+            if (!estatisticasAtivasSelo10()) return;
+            // Semeia a foto do carrinho restaurado: ele não conta
+            // como adição de hoje.
+            estatisticasMapaCarrinho = fotoCarrinhoEstatisticas();
+            var dia = diaEstatisticasSelo10();
+            if (dia) {
+                try {
+                    if (localStorage.getItem('selo10_stats_pessoa_dia') !== dia) {
+                        localStorage.setItem('selo10_stats_pessoa_dia', dia);
+                        enfileirarEstatistica({ campo: 'pessoas' });
+                    }
+                } catch (e) {}
+                try {
+                    if (sessionStorage.getItem('selo10_stats_visita_dia') !== dia) {
+                        sessionStorage.setItem('selo10_stats_visita_dia', dia);
+                        enfileirarEstatistica({ campo: 'visitas' });
+                    }
+                } catch (e) {}
+            }
+            enviarEstatisticasPendentesFirebase();
+        } catch (e) {}
+    }
+    // ===== FIM ESTATÍSTICAS DE VISITAS =====
+
+    // ==========================================
+    // PRESENÇA AO VIVO (para o PDV avisar "cliente olhando agora")
+    // Registra esta sessão em presencaSelo10/<id aleatório> com a
+    // etapa atual (olhando / carrinho / finalizando) e heartbeat
+    // a cada 25s; some ao sair (pagehide + onDisconnect). SEM
+    // dado pessoal. Silencioso: presença nunca atrapalha o pedido.
+    // ==========================================
+    var PRESENCA_NODE = 'presencaSelo10';
+    var presencaIdSessao = null;
+    var presencaEtapaAtual = 'olhando';
+    var presencaRefAtual = null;
+    var presencaTimerHeartbeat = null;
+    var presencaIniciada = false;
+
+    function idPresencaSessao() {
+        try {
+            var id = sessionStorage.getItem('selo10_presenca_id');
+            if (!id) {
+                id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+                sessionStorage.setItem('selo10_presenca_id', id);
+            }
+            return id;
+        } catch (e) {
+            return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        }
+    }
+
+    function carimboServidorPresenca() {
+        try {
+            if (typeof firebase !== 'undefined' && firebase.database && firebase.database.ServerValue) {
+                return firebase.database.ServerValue.TIMESTAMP;
+            }
+        } catch (e) {}
+        return Date.now();
+    }
+
+    function gravarPresencaSelo10() {
+        try {
+            if (!presencaRefAtual) return;
+            presencaRefAtual.update({
+                etapa: presencaEtapaAtual,
+                heartbeat: carimboServidorPresenca()
+            }).catch(function() {});
+        } catch (e) {}
+    }
+
+    // Muda a etapa mostrada no PDV. "carrinho" não rebaixa quem já
+    // está finalizando; sair do checkout volta p/ carrinho/olhando.
+    function atualizarEtapaPresenca(etapa) {
+        try {
+            if (!etapa || etapa === presencaEtapaAtual) return;
+            if (etapa === 'carrinho' && presencaEtapaAtual === 'finalizando') return;
+            presencaEtapaAtual = etapa;
+            gravarPresencaSelo10();
+        } catch (e) {}
+    }
+
+    function etapaPresencaAoSairDoCheckout() {
+        try {
+            var temItem = !!(AppState.cart && AppState.cart.length);
+            presencaEtapaAtual = temItem ? 'carrinho' : 'olhando';
+            gravarPresencaSelo10();
+        } catch (e) {}
+    }
+
+    function registrarPresencaSelo10() {
+        try {
+            var db = firebaseDbSelo10();
+            if (!db || !presencaIdSessao) return;
+            presencaRefAtual = db.ref(PRESENCA_NODE + '/' + presencaIdSessao);
+            try { presencaRefAtual.onDisconnect().remove(); } catch (e) {}
+            presencaRefAtual.set({
+                etapa: presencaEtapaAtual,
+                entrouEm: carimboServidorPresenca(),
+                heartbeat: carimboServidorPresenca()
+            }).catch(function() {});
+        } catch (e) {}
+    }
+
+    function removerPresencaSelo10() {
+        try {
+            if (presencaRefAtual) presencaRefAtual.remove().catch(function() {});
+        } catch (e) {}
+    }
+
+    function iniciarPresencaSelo10() {
+        try {
+            if (presencaIniciada) return;
+            if (!estatisticasAtivasSelo10()) return; // página admin não conta
+            presencaIniciada = true;
+            presencaIdSessao = idPresencaSessao();
+            if (AppState.cart && AppState.cart.length) presencaEtapaAtual = 'carrinho';
+            registrarPresencaSelo10();
+            // Se a conexão cair e voltar, o onDisconnect apaga o
+            // registro: ao reconectar, registra de novo.
+            try {
+                var db = firebaseDbSelo10();
+                if (db) db.ref('.info/connected').on('value', function(snap) {
+                    if (snap && snap.val()) registrarPresencaSelo10();
+                });
+            } catch (e) {}
+            presencaTimerHeartbeat = setInterval(gravarPresencaSelo10, 25000);
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) gravarPresencaSelo10();
+            });
+            window.addEventListener('pagehide', removerPresencaSelo10);
+            window.addEventListener('beforeunload', removerPresencaSelo10);
+        } catch (e) {}
+    }
+    // ===== FIM PRESENÇA AO VIVO =====
+
+    // ==========================================
     // PERSISTÊNCIA
     // ==========================================
     function saveCart() {
         localStorage.setItem('pizzaria_cart', JSON.stringify(AppState.cart));
+        try { registrarAdicoesEstatisticas(); } catch (e) {}
     }
 
     function saveFavorites() {
@@ -11130,6 +11494,7 @@
         item.preco = Math.round((item.preco - (item.bordaPreco || 0) + borda.preco) * 100) / 100;
         item.borda = borda.nome;
         item.bordaPreco = borda.preco;
+        try { registrarItemAvulsoEstatistica(borda.nome, 'borda'); } catch (e) {}
         saveCart();
         renderCart();
         showToast('🧀 ' + borda.nome + ' adicionada!');
@@ -11578,6 +11943,8 @@
             showToast('Carrinho vazio!', 'error');
             return;
         }
+        try { registrarEtapaEstatistica('tentaramPedir'); } catch (e) {}
+        try { atualizarEtapaPresenca('finalizando'); } catch (e) {}
         
         if (!checkOpeningHours()) {
             showToast('⚠️ Estamos fechados no momento. Você pode enviar o pedido para quando abrirmos!', 'error');
@@ -11745,6 +12112,7 @@
     function fecharConfirmacao() {
         document.getElementById('confirmacaoOverlay').classList.remove('active');
         document.body.style.overflow = '';
+        try { etapaPresencaAoSairDoCheckout(); } catch (e) {}
     }
 
     function editarPedido() {
@@ -11968,6 +12336,8 @@
             showToast('⚠️ Não consegui abrir o WhatsApp — toque no botão verde abaixo para enviar.', 'error');
             return;
         }
+
+        try { registrarPedidoConcluidoEstatistica(); } catch (e) {}
 
         // Pedido fechado: se o cliente tinha ganhado o prêmio (Guaraná ou Pizza Grátis),
         // volta os jogos ao normal para ele poder comprar mais pizza e ganhar novos códigos/chances.
@@ -12400,7 +12770,7 @@
         });
         intervaloSincronizacaoFilaFirebase = setInterval(function() {
             try {
-                if (carregarPedidosPendentesFirebase().length || carregarContatosPendentesFirebase().length || carregarConvitesPendentesFirebase().length ||
+                if (carregarPedidosPendentesFirebase().length || carregarContatosPendentesFirebase().length || carregarConvitesPendentesFirebase().length || carregarEstatisticasPendentes().length ||
                     (typeof carregarAgendamentosPendentesFirebase === 'function' && carregarAgendamentosPendentesFirebase().length)) enviarPedidosPendentesFirebase();
             } catch (e) {}
         }, 60000);
@@ -12413,6 +12783,7 @@
     // e empurrar o mesmo pedido duas vezes para o Firebase.
     var sincronizandoFilaFirebase = false;
     function enviarPedidosPendentesFirebase() {
+        try { enviarEstatisticasPendentesFirebase(); } catch (e) {}
         try { enviarContatosPendentesFirebase(); } catch (e) {}
         try { enviarConvitesPendentesFirebase(); } catch (e) {}
         // Agendamentos/eventos têm fila própria (fluxo agdFinalizar),
