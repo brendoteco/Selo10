@@ -359,12 +359,13 @@
     "destaque": false
   },
   {
-    "id": 40,
-    "nome": "Coca-Cola 1,5L",
-    "categoria": "bebidas",
-    "preco": 15,
-    "descricao": "Refrigerante Coca-Cola, 1,5 litro.",
-    "imagem": "",
-    "destaque": false
+    "id": 41,
+    "nome": "Calabresa Ricota",
+    "categoria": "pizzas",
+    "preco": 72.9,
+    "descricao": "Molho, mussarela especial calabresa cebolas brancas com catupiry original gratinados no forno a lenha sabor irresistível!",
+    "imagem": "imagens/1000539090.jpg",
+    "destaque": false,
+    "precoGrande": 82.9
   }
 ]
