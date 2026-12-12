@@ -185,9 +185,9 @@
   "promocaoAtiva": true,
   "promocaoTexto": "🔥 Promoção do dia: Pizza Grande 3 Sabores por apenas R$ 79,90 exceto califórnia!",
   "precoTresSaboresGrande": 79.9,
-  "cupomAtivo": true,
-  "cupomCodigo": "PIZZA5",
-  "cupomDesconto": 0.05,
+  "cupomAtivo": false,
+  "cupomCodigo": "PIZZA10",
+  "cupomDesconto": 0.1,
   "bordasInativas": [],
   "conviteAtivo": true,
   "convitePercentual": 0.3,
@@ -209,5 +209,7 @@
   "selfieHoraInicio": "07:00",
   "selfieHoraFim": "22:00",
   "selfiePremio": "Guaraná Antarctica 1,5L",
-  "selfieInstagram": "@pizzariaperfect"
+  "selfieInstagram": "@pizzariaperfect",
+  "vozAtivo": true,
+  "vozTexto": "Peça falando! Toque no microfone e diga seu pedido"
 }
