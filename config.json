@@ -211,5 +211,31 @@
   "selfiePremio": "Guaraná Antarctica 1,5L",
   "selfieInstagram": "@pizzariaperfect",
   "vozAtivo": true,
-  "vozTexto": "Peça falando! Toque no microfone e diga seu pedido"
+  "vozTexto": "Peça falando! Toque no microfone e diga seu pedido",
+  "botoesFlutuantes": {
+    "whatsapp": {
+      "lado": "direita",
+      "ordem": 0
+    },
+    "novamente": {
+      "lado": "direita",
+      "ordem": 1
+    },
+    "guarana": {
+      "lado": "direita",
+      "ordem": 2
+    },
+    "pizza": {
+      "lado": "direita",
+      "ordem": 3
+    },
+    "microfone": {
+      "lado": "direita",
+      "ordem": 4
+    },
+    "promo": {
+      "lado": "direita",
+      "ordem": 5
+    }
+  }
 }
