@@ -8676,6 +8676,7 @@
 
     function verificarAtualizacoes() {
         if (document.hidden || atualizandoCardapio) return;
+        if (window.__selo10SiteAoVivo) return; // Firebase ao vivo manda; JSON e so reserva
         atualizandoCardapio = true;
         fetch('cardapio.json?v=' + Date.now(), { cache: 'no-store' })
             .then(function (r) {
@@ -8755,6 +8756,96 @@
             if (!document.hidden) verificarAtualizacoes();
         });
     }
+
+    // ==========================================
+    // SITE AO VIVO VIA FIREBASE (igual ao 2027)
+    // Pedido do Bruno (13/12/2026): mudanca no PDV aparece no
+    // site em segundos, sem "Publicar no Selo10" e sem esperar
+    // 60s. O PDV grava cardapio+config PUBLICOS em
+    // selo10Site/cardapio e selo10Site/config; aqui escutamos e
+    // aplicamos na hora, sem recarregar e sem tocar no carrinho.
+    // Sem no ainda / Firebase fora: valem cardapio.json e
+    // config.json publicados + reconferencia de 60s (reserva).
+    // ==========================================
+    var SELO10_SITE_CARDAPIO = 'selo10Site/cardapio';
+    var SELO10_SITE_CONFIG = 'selo10Site/config';
+    var selo10SiteCardapioAtivo = false;
+    var selo10SiteConfigAtiva = false;
+    function selo10SiteMarcarAtivo() {
+        window.__selo10SiteAoVivo = !!(selo10SiteCardapioAtivo && selo10SiteConfigAtiva);
+    }
+    function aplicarCardapioAoVivo(dados) {
+        if (!Array.isArray(dados) || !dados.length) return false;
+        var versao = JSON.stringify(dados);
+        CARDAPIO = dados;
+        cardapioVersao = versao;
+        cardapioCarregado = true;
+        try { redesenharMenuAtual(); } catch (e) {}
+        try { if (typeof vendaAtualizar === 'function') vendaAtualizar(); } catch (e) {}
+        return true;
+    }
+    function aplicarConfigAoVivo(dados) {
+        if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return false;
+        // Bordas: restaura a lista original antes de aplicar, para
+        // borda reativada voltar sem recarregar (igual a reserva).
+        BORDAS.length = 0;
+        BORDAS_ORIGINAIS.forEach(function (b) { BORDAS.push(JSON.parse(JSON.stringify(b))); });
+        configBordasVersao = JSON.stringify(dados.bordasInativas || []);
+        aplicarConfigLoja(dados);
+        var chaveTaxas = JSON.stringify({ t: dados.taxasEntrega || [], d: dados.distanciaMaximaKm, p: dados.taxaPadrao });
+        if (chaveTaxas !== configTaxasVersao) {
+            configTaxasVersao = chaveTaxas;
+            aplicarTaxasEntrega(dados);
+            // preencherSeletorQuadra preserva a area ja escolhida:
+            // cliente com area selecionada mantem area/taxa/total
+            // mesmo se ela for desativada (regra do Bruno).
+            try { preencherSeletorQuadra(); } catch (e) {}
+            if (typeof AppState !== 'undefined' && AppState.deliveryType === 'delivery') {
+                try { atualizarTaxaEntrega(); } catch (e) {}
+            }
+        }
+        try { if (typeof vendaAtualizar === 'function') vendaAtualizar(); } catch (e) {}
+        return true;
+    }
+    function iniciarSelo10SiteAoVivo() {
+        try {
+            if (typeof firebase === 'undefined' || !firebase.database) return;
+            if (typeof FIREBASE_CONFIG === 'undefined') return;
+            if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(FIREBASE_CONFIG);
+            var db = firebase.database();
+            db.ref(SELO10_SITE_CARDAPIO).on('value', function(snap) {
+                var dados = snap.val();
+                if (aplicarCardapioAoVivo(dados)) {
+                    selo10SiteCardapioAtivo = true;
+                } else {
+                    selo10SiteCardapioAtivo = false;
+                    if (dados == null) verificarAtualizacoes();
+                }
+                selo10SiteMarcarAtivo();
+            }, function(err) {
+                console.warn('[Selo10 ao vivo] Cardapio indisponivel, usando cardapio.json:', err);
+                selo10SiteCardapioAtivo = false; selo10SiteMarcarAtivo();
+            });
+            db.ref(SELO10_SITE_CONFIG).on('value', function(snap) {
+                var dados = snap.val();
+                if (aplicarConfigAoVivo(dados)) {
+                    selo10SiteConfigAtiva = true;
+                } else {
+                    selo10SiteConfigAtiva = false;
+                    if (dados == null) verificarAtualizacoes();
+                }
+                selo10SiteMarcarAtivo();
+            }, function(err) {
+                console.warn('[Selo10 ao vivo] Config indisponivel, usando config.json:', err);
+                selo10SiteConfigAtiva = false; selo10SiteMarcarAtivo();
+            });
+        } catch (e) { console.warn('[Selo10 ao vivo] Escuta falhou, reserva JSON vale:', e); }
+    }
+    window._testeSelo10SiteAoVivo = {
+        aplicarCardapio: aplicarCardapioAoVivo,
+        aplicarConfig: aplicarConfigAoVivo,
+        ativo: function() { return !!window.__selo10SiteAoVivo; }
+    };
         
     // ==========================================
     // TAXAS DE ENTREGA POR QUADRA (config.json)
@@ -9025,7 +9116,16 @@
             if (typeof dados.convitePercentual === 'number' && !isNaN(dados.convitePercentual) && dados.convitePercentual >= 0.01 && dados.convitePercentual <= 0.90) {
                 CONFIG.convitePercentual = dados.convitePercentual;
             }
-            if (Array.isArray(dados.bordasInativas)) { var inativas = {}; dados.bordasInativas.forEach(function(id){ inativas[String(id)] = true; }); for (var i = BORDAS.length - 1; i >= 0; i--) { if (BORDAS[i].id !== 'sem_borda' && inativas[BORDAS[i].id]) BORDAS.splice(i, 1); } } if (typeof applyConfig === 'function') applyConfig();
+            if (Array.isArray(dados.bordasSite) && dados.bordasSite.length) {
+                var bordasNovas = [{ id: 'sem_borda', nome: 'Sem Borda Recheada', preco: 0 }];
+                dados.bordasSite.forEach(function(b){
+                    if (!b || b.id === 'sem_borda' || typeof b.nome !== 'string' || !b.nome.trim()) return;
+                    var precoB = (typeof b.preco === 'number' && isFinite(b.preco) && b.preco >= 0) ? b.preco : 0;
+                    bordasNovas.push({ id: String(b.id), nome: b.nome.trim(), preco: precoB });
+                });
+                BORDAS.length = 0;
+                bordasNovas.forEach(function(b){ BORDAS.push(b); });
+            } else if (Array.isArray(dados.bordasInativas)) { var inativas = {}; dados.bordasInativas.forEach(function(id){ inativas[String(id)] = true; }); for (var i = BORDAS.length - 1; i >= 0; i--) { if (BORDAS[i].id !== 'sem_borda' && inativas[BORDAS[i].id]) BORDAS.splice(i, 1); } } if (typeof applyConfig === 'function') applyConfig();
             var banner = document.getElementById('promoBanner');
             if (CONFIG.promocaoAtiva) {
                 if (typeof showPromotions === 'function') showPromotions();
@@ -9279,6 +9379,7 @@
         
         setInterval(checkOpeningHours, 60000);
     iniciarAtualizacaoAutomatica();
+    try { iniciarSelo10SiteAoVivo(); } catch (e) { console.warn('[Selo10 ao vivo]', e); }
 
         // Fila de pedidos que não chegaram ao Firebase: tenta enviar
         // assim que o site abre (antes só tentava no próximo pedido).
