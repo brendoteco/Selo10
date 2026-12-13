@@ -1,24 +1,14 @@
 [
   {
-    "id": 0,
-    "pdvId": 1,
-    "nome": "Nossa Califórnia",
-    "categoria": "pizzas",
-    "preco": 86,
-    "descricao": "Pomodori pelati, lombo condimentado (levemente picante), cubos de abacaxi (glaceados com gengibre) cobertos com cream cheese e orégano.",
-    "imagem": "imagens/foto-todas.jpg",
-    "destaque": true,
-    "precoGrande": 96
-  },
-  {
     "id": 1,
     "pdvId": 8,
     "nome": "Mussarela",
     "categoria": "pizzas",
     "preco": 52.9,
     "descricao": "Molho, mussarela especial e orégano.",
-    "imagem": "imagens/foto-todas.jpg",
+    "imagem": "imagens/1000539286-1797164939394.jpg",
     "destaque": true,
+    "imagemAtualizadaEm": 1797164947345,
     "precoGrande": 55.9
   },
   {
@@ -97,8 +87,9 @@
     "categoria": "pizzas",
     "preco": 69.9,
     "descricao": "Molho, catupiry, mussarela especial, gorgonzola, parmesão e orégano.",
-    "imagem": "imagens/foto-todas.jpg",
+    "imagem": "imagens/1000539283-1797165845379.jpg",
     "destaque": true,
+    "imagemAtualizadaEm": 1797165850768,
     "precoGrande": 72.9
   },
   {
@@ -131,8 +122,9 @@
     "categoria": "pizzas",
     "preco": 72.9,
     "descricao": "Molho, mussarela especial, frango desfiado, bacon, tomate picado e orégano.",
-    "imagem": "imagens/foto-todas.jpg",
+    "imagem": "imagens/1000539575-1797186577728.jpg",
     "destaque": false,
+    "imagemAtualizadaEm": 1797186586420,
     "precoGrande": 78.9
   },
   {
@@ -444,5 +436,16 @@
     "destaque": false,
     "imagemAtualizadaEm": 1797154832319,
     "precoGrande": 69.9
+  },
+  {
+    "id": 44,
+    "pdvId": 1,
+    "nome": "Nossa Califórnia",
+    "categoria": "pizzas",
+    "preco": 86,
+    "descricao": "Pomodori pelati, lombo condimentado (levemente picante), cubos de abacaxi (glaceados com gengibre) cobertos com cream cheese e orégano.",
+    "imagem": "imagens/foto-todas.jpg",
+    "destaque": true,
+    "precoGrande": 96
   }
 ]
