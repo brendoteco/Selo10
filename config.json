@@ -127,6 +127,11 @@
       "distanciaKm": 1.7
     },
     {
+      "area": "109",
+      "valor": 9,
+      "distanciaKm": null
+    },
+    {
       "area": "306",
       "valor": 7,
       "distanciaKm": null
@@ -246,5 +251,8 @@
   ],
   "linkSiteWhatsAtivo": true,
   "linkSiteWhatsTexto": "🍕 Peça pelo nosso cardápio digital:",
-  "linkSiteWhatsUrl": ""
+  "linkSiteWhatsUrl": "",
+  "avaliacaoGoogleAtivo": true,
+  "avaliacaoGoogleTexto": "⭐ Gostou? Avalie a gente no Google:",
+  "avaliacaoGoogleUrl": "https://share.google/CTqu376ssZKnMm5pb"
 }
