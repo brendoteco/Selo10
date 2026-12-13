@@ -8642,7 +8642,8 @@
             return resposta.json();
         })
         .then(function (dados) {
-            CARDAPIO = dados;
+            if (window.__selo10SiteAoVivo) return; // ao vivo ja mandou; reserva antiga nao apaga foto
+            CARDAPIO = mesclarFotosCardapioCliente(dados);
             cardapioVersao = JSON.stringify(dados);
             cardapioCarregado = true;
         })
@@ -8688,7 +8689,7 @@
                 if (!Array.isArray(dados)) return;
                 var versao = JSON.stringify(dados);
                 if (versao === cardapioVersao) return;
-                CARDAPIO = dados;
+                CARDAPIO = mesclarFotosCardapioCliente(dados);
                 cardapioVersao = versao;
                 redesenharMenuAtual();
             })
@@ -8774,8 +8775,44 @@
     function selo10SiteMarcarAtivo() {
         window.__selo10SiteAoVivo = !!(selo10SiteCardapioAtivo && selo10SiteConfigAtiva);
     }
+    // Foto nova nunca some por cópia antiga: carimbo de tempo da
+    // troca consciente vence; sem carimbo, foto específica atual
+    // vence vazia/genérica que chegue depois (reserva/atraso).
+    function fotoClienteEm(item) {
+        var em = item ? Number(item.imagemAtualizadaEm) : 0;
+        return (isFinite(em) && em > 0) ? em : 0;
+    }
+    function fotoClienteGenerica(valor) {
+        return /(^|\/)foto-todas\.jpg($|\?)/i.test(String(valor || ''));
+    }
+    function mesclarFotosCardapioCliente(novos) {
+        if (!Array.isArray(novos)) return novos;
+        var atuais = {};
+        (CARDAPIO || []).forEach(function(item) {
+            if (item && item.nome) atuais[String(item.nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()] = item;
+        });
+        return novos.map(function(item) {
+            if (!item || !item.nome) return item;
+            var atual = atuais[String(item.nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()];
+            if (!atual) return item;
+            var atualEm = fotoClienteEm(atual), novoEm = fotoClienteEm(item);
+            var manterAtual = false;
+            if (atualEm > novoEm) manterAtual = true;
+            else if (atualEm === novoEm && (atual.imagem || '') !== (item.imagem || '')) {
+                if (atual.imagem && !item.imagem) manterAtual = true;
+                else if (atual.imagem && fotoClienteGenerica(item.imagem) && !fotoClienteGenerica(atual.imagem)) manterAtual = true;
+                else if (atual.imagem && item.imagem && !fotoClienteGenerica(atual.imagem) && !fotoClienteGenerica(item.imagem) && atualEm === 0) manterAtual = true;
+            }
+            if (!manterAtual) return item;
+            var copia = Object.assign({}, item, { imagem: atual.imagem || '' });
+            if (atualEm > 0) copia.imagemAtualizadaEm = atualEm;
+            return copia;
+        });
+    }
+
     function aplicarCardapioAoVivo(dados) {
         if (!Array.isArray(dados) || !dados.length) return false;
+        dados = mesclarFotosCardapioCliente(dados);
         var versao = JSON.stringify(dados);
         CARDAPIO = dados;
         cardapioVersao = versao;
