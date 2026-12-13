@@ -1,6 +1,7 @@
 [
   {
     "id": 0,
+    "pdvId": 1,
     "nome": "Nossa Califórnia",
     "categoria": "pizzas",
     "preco": 86,
@@ -11,6 +12,7 @@
   },
   {
     "id": 1,
+    "pdvId": 8,
     "nome": "Mussarela",
     "categoria": "pizzas",
     "preco": 52.9,
@@ -21,6 +23,7 @@
   },
   {
     "id": 2,
+    "pdvId": 9,
     "nome": "Duda",
     "categoria": "pizzas",
     "preco": 55.9,
@@ -31,26 +34,31 @@
   },
   {
     "id": 3,
+    "pdvId": 10,
     "nome": "Marguerita",
     "categoria": "pizzas",
     "preco": 55.9,
     "descricao": "Molho, mussarela especial, tomate cereja, parmesão ralado, manjericão e orégano.",
     "imagem": "imagens/foto-marguerita.jpg",
     "destaque": false,
+    "imagemAtualizadaEm": 1,
     "precoGrande": 59.9
   },
   {
     "id": 4,
+    "pdvId": 11,
     "nome": "Calabresa",
     "categoria": "pizzas",
     "preco": 65.9,
     "descricao": "Molho, calabresa, mussarela especial, cebola, azeitona verde e orégano.",
-    "imagem": "imagens/foto-todas.jpg",
+    "imagem": "imagens/1000539299-1797138424917.jpg",
     "destaque": true,
+    "imagemAtualizadaEm": 1,
     "precoGrande": 69.9
   },
   {
     "id": 5,
+    "pdvId": 12,
     "nome": "Calabacon",
     "categoria": "pizzas",
     "preco": 72.9,
@@ -61,16 +69,19 @@
   },
   {
     "id": 6,
+    "pdvId": 13,
     "nome": "Portuguesa",
     "categoria": "pizzas",
     "preco": 59.9,
     "descricao": "Molho, mussarela especial, cebola, ovos ralado, presunto, azeitonas verdes e orégano.",
     "imagem": "imagens/foto-portuguesa.jpg",
     "destaque": false,
+    "imagemAtualizadaEm": 1,
     "precoGrande": 65.9
   },
   {
     "id": 7,
+    "pdvId": 14,
     "nome": "Moda",
     "categoria": "pizzas",
     "preco": 69.9,
@@ -81,6 +92,7 @@
   },
   {
     "id": 8,
+    "pdvId": 15,
     "nome": "Quatro Queijos",
     "categoria": "pizzas",
     "preco": 69.9,
@@ -91,6 +103,7 @@
   },
   {
     "id": 9,
+    "pdvId": 16,
     "nome": "Atum",
     "categoria": "pizzas",
     "preco": 75.9,
@@ -101,16 +114,19 @@
   },
   {
     "id": 10,
+    "pdvId": 17,
     "nome": "Frango Catupiry",
     "categoria": "pizzas",
     "preco": 69.9,
     "descricao": "Molho, frango desfiado regado com tempero, coberto com catupiry, mussarela e orégano.",
     "imagem": "imagens/1000539217.jpg",
     "destaque": false,
+    "imagemAtualizadaEm": 1,
     "precoGrande": 75.9
   },
   {
     "id": 11,
+    "pdvId": 18,
     "nome": "Fran/Bacon",
     "categoria": "pizzas",
     "preco": 72.9,
@@ -121,6 +137,7 @@
   },
   {
     "id": 12,
+    "pdvId": 19,
     "nome": "Presubacon",
     "categoria": "pizzas",
     "preco": 68.9,
@@ -131,6 +148,7 @@
   },
   {
     "id": 13,
+    "pdvId": 20,
     "nome": "Bacon",
     "categoria": "pizzas",
     "preco": 69.9,
@@ -141,6 +159,7 @@
   },
   {
     "id": 14,
+    "pdvId": 2,
     "nome": "Frango/Cream",
     "categoria": "chef",
     "preco": 75.9,
@@ -151,6 +170,7 @@
   },
   {
     "id": 15,
+    "pdvId": 3,
     "nome": "Pizzaiolo",
     "categoria": "chef",
     "preco": 75.9,
@@ -161,6 +181,7 @@
   },
   {
     "id": 16,
+    "pdvId": 4,
     "nome": "Manú",
     "categoria": "chef",
     "preco": 79.9,
@@ -171,6 +192,7 @@
   },
   {
     "id": 17,
+    "pdvId": 5,
     "nome": "Lança Chamas",
     "categoria": "chef",
     "preco": 62.9,
@@ -181,6 +203,7 @@
   },
   {
     "id": 18,
+    "pdvId": 6,
     "nome": "São Paulo",
     "categoria": "chef",
     "preco": 78.9,
@@ -191,6 +214,7 @@
   },
   {
     "id": 19,
+    "pdvId": 7,
     "nome": "Da Vovó",
     "categoria": "chef",
     "preco": 69.9,
@@ -201,6 +225,7 @@
   },
   {
     "id": 20,
+    "pdvId": 21,
     "nome": "Doce de Leite",
     "categoria": "doces",
     "preco": 59.9,
@@ -211,16 +236,19 @@
   },
   {
     "id": 21,
+    "pdvId": 22,
     "nome": "Chita",
     "categoria": "doces",
     "preco": 59.9,
     "descricao": "Mussarela especial, banana, canela e açúcar flambada com rum.",
     "imagem": "imagens/foto-chita.jpg",
     "destaque": true,
+    "imagemAtualizadaEm": 1,
     "precoGrande": 62.9
   },
   {
     "id": 22,
+    "pdvId": 23,
     "nome": "Morango com Doce de Leite",
     "categoria": "doces",
     "preco": 79.9,
@@ -231,6 +259,7 @@
   },
   {
     "id": 23,
+    "pdvId": 24,
     "nome": "Chita Gostosa",
     "categoria": "doces",
     "preco": 65.9,
@@ -241,6 +270,7 @@
   },
   {
     "id": 24,
+    "pdvId": 25,
     "nome": "Chocolate",
     "categoria": "doces",
     "preco": 65.9,
@@ -251,6 +281,7 @@
   },
   {
     "id": 25,
+    "pdvId": 26,
     "nome": "Chocolate c/ Morango",
     "categoria": "doces",
     "preco": 69.9,
@@ -261,120 +292,157 @@
   },
   {
     "id": 26,
+    "pdvId": 27,
     "nome": "Coca-Cola 2L",
     "categoria": "bebidas",
     "preco": 16,
     "descricao": "Refrigerante Coca-Cola original, 2 litros.",
     "imagem": "imagens/bebidas/coca-cola-2l.jpg",
-    "destaque": false
+    "destaque": false,
+    "imagemAtualizadaEm": 1
   },
   {
     "id": 27,
+    "pdvId": 28,
     "nome": "Guaraná Antarctica 2L",
     "categoria": "bebidas",
     "preco": 16,
     "descricao": "Refrigerante Guaraná Antarctica, 2 litros.",
     "imagem": "imagens/bebidas/guarana-2l.jpg",
-    "destaque": false
+    "destaque": false,
+    "imagemAtualizadaEm": 1
   },
   {
     "id": 28,
+    "pdvId": 29,
     "nome": "Fanta Laranja 2L",
     "categoria": "bebidas",
     "preco": 16,
     "descricao": "Refrigerante Fanta Laranja, 2 litros.",
     "imagem": "imagens/bebidas/fanta-laranja-2l.jpg",
-    "destaque": false
+    "destaque": false,
+    "imagemAtualizadaEm": 1
   },
   {
     "id": 29,
+    "pdvId": 30,
     "nome": "Coca-Cola Lata",
     "categoria": "bebidas",
     "preco": 8,
     "descricao": "Refrigerante Coca-Cola lata, 350ml.",
     "imagem": "imagens/bebidas/coca-cola-lata-350ml.jpg",
-    "destaque": false
+    "destaque": false,
+    "imagemAtualizadaEm": 1
   },
   {
     "id": 30,
+    "pdvId": 31,
     "nome": "Guaraná Antarctica Lata",
     "categoria": "bebidas",
     "preco": 8,
     "descricao": "Refrigerante Guaraná Antarctica lata, 350ml.",
     "imagem": "imagens/bebidas/guarana-lata-350ml.jpg",
-    "destaque": false
+    "destaque": false,
+    "imagemAtualizadaEm": 1
   },
   {
     "id": 31,
+    "pdvId": 32,
     "nome": "Fanta Laranja Lata",
     "categoria": "bebidas",
     "preco": 8,
     "descricao": "Refrigerante Fanta Laranja lata, 350ml.",
     "imagem": "imagens/bebidas/fanta-laranja-lata-350ml.jpg",
-    "destaque": false
+    "destaque": false,
+    "imagemAtualizadaEm": 1
   },
   {
     "id": 33,
+    "pdvId": 34,
     "nome": "Coca-Cola 600ml",
     "categoria": "bebidas",
     "preco": 10,
     "descricao": "Refrigerante Coca-Cola, 600ml.",
     "imagem": "imagens/bebidas/coca-cola-600ml.jpg",
-    "destaque": false
+    "destaque": false,
+    "imagemAtualizadaEm": 1
   },
   {
     "id": 34,
+    "pdvId": 35,
     "nome": "Guaraná Antarctica 600ml",
     "categoria": "bebidas",
     "preco": 10,
     "descricao": "Refrigerante Guaraná Antarctica, 600ml.",
     "imagem": "imagens/bebidas/guarana-600ml.jpg",
-    "destaque": false
+    "destaque": false,
+    "imagemAtualizadaEm": 1
   },
   {
     "id": 36,
+    "pdvId": 36,
     "nome": "Sprite 2L",
     "categoria": "bebidas",
     "preco": 16,
     "descricao": "Refrigerante Sprite, 2 litros.",
     "imagem": "imagens/bebidas/1000537067.jpg",
-    "destaque": false
+    "destaque": false,
+    "imagemAtualizadaEm": 1
   },
   {
     "id": 38,
+    "pdvId": 38,
     "nome": "Guaraná Antarctica 1,5L",
     "categoria": "bebidas",
     "preco": 13,
     "descricao": "Refrigerante Guaraná Antarctica, 1,5 litro.",
     "imagem": "imagens/bebidas/1000537066.jpg",
-    "destaque": false
+    "destaque": false,
+    "imagemAtualizadaEm": 1
   },
   {
     "id": 39,
+    "pdvId": 33,
     "nome": "Sprite Lata",
     "categoria": "bebidas",
     "preco": 8,
     "descricao": "Refrigerante Sprite lata, 350ml.",
     "imagem": "imagens/bebidas/sprite-lata-350ml.jpg",
-    "destaque": false
+    "destaque": false,
+    "imagemAtualizadaEm": 1
   },
   {
     "id": 41,
+    "pdvId": 39,
     "nome": "Calabresa Ricota",
     "categoria": "pizzas",
     "preco": 72.9,
     "descricao": "Molho, mussarela especial calabresa cebolas brancas com catupiry original gratinados no forno a lenha sabor irresistível!",
     "imagem": "imagens/1000539090.jpg",
     "destaque": false,
+    "imagemAtualizadaEm": 1,
     "precoGrande": 82.9
   },
   {
     "id": 42,
+    "pdvId": 37,
     "nome": "Coca-Cola 1,5L",
     "categoria": "bebidas",
     "preco": 15,
     "descricao": "Refrigerante Coca-Cola, 1,5 litro.",
     "imagem": "",
     "destaque": false
+  },
+  {
+    "id": 43,
+    "pdvId": 40,
+    "nome": "Frango catupiry Tradicional",
+    "categoria": "pizzas",
+    "preco": 65.9,
+    "descricao": "Molho Pomodoro, frango refogado, catupiry original e orégano.",
+    "imagem": "imagens/1000539318-1797154820890.jpg",
+    "destaque": false,
+    "imagemAtualizadaEm": 1797154832319,
+    "precoGrande": 69.9
   }
 ]
