@@ -237,5 +237,14 @@
       "lado": "direita",
       "ordem": 5
     }
-  }
+  },
+  "promoTresSaboresFora": [
+    {
+      "id": 0,
+      "nome": ""
+    }
+  ],
+  "linkSiteWhatsAtivo": true,
+  "linkSiteWhatsTexto": "🍕 Peça pelo nosso cardápio digital:",
+  "linkSiteWhatsUrl": ""
 }
