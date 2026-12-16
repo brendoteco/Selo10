@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<!-- VERSAO: 2026-12-16-foto-borda-card -->
+<!-- VERSAO: 2026-12-16-foto-ajuste-selo10 -->
 <html lang="pt-BR">
 <head>
-<!-- VERSAO: 2026-12-16-foto-borda-card -->
+<!-- VERSAO: 2026-12-16-foto-ajuste-selo10 -->
 <meta name="google-site-verification" content="rysdLlAvv_n_XOS36FvHldvfS84Sx25toy7FNlZxNlM" />
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=selo10*/
 (function(){var SYS='selo10',K='guardiao_'+SYS+'_',BASE='https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/erros/'+SYS+'/';
@@ -1837,7 +1837,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
             transition: transform 0.6s ease;
         }
         
-        .menu-item:hover .menu-item-image { transform: scale(1.12); }
+        .menu-item:hover .menu-item-image { transform: scale(calc(var(--foto-zoom, 1) * 1.12)); }
         
         .menu-item-badge {
             position: absolute;
@@ -4114,7 +4114,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
             transition: transform 0.5s ease;
         }
         
-        .modal-content:hover .modal-image { transform: scale(1.05); }
+        .modal-content:hover .modal-image { transform: scale(calc(var(--foto-zoom, 1) * 1.05)); }
         
         .modal-body { padding: 35px; }
         
@@ -9244,6 +9244,30 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
     // Foto nova nunca some por cópia antiga: carimbo de tempo da
     // troca consciente vence; sem carimbo, foto específica atual
     // vence vazia/genérica que chegue depois (reserva/atraso).
+
+    // Ajuste de enquadramento vindo do PDV (fotoPosicao {x,y,zoom}
+    // por pizza). Sem ajuste vale o padrao center 72%, zoom 1.
+    function fotoPosicaoNormalizarCliente(v) {
+        if (!v || typeof v !== 'object') return null;
+        var x = Number(v.x), y = Number(v.y), z = Number(v.zoom);
+        if (!isFinite(x) || !isFinite(y)) return null;
+        if (!isFinite(z) || z <= 0) z = 1;
+        var clamp = function(n, a, b){ return Math.min(b, Math.max(a, n)); };
+        return { x: Math.round(clamp(x, 0, 100)), y: Math.round(clamp(y, 0, 100)), zoom: Math.round(clamp(z, 1, 2.5) * 100) / 100 };
+    }
+    function fotoPosicaoEstilo(item) {
+        var p = fotoPosicaoNormalizarCliente(item && item.fotoPosicao);
+        if (!p) return '';
+        return 'object-position:' + p.x + '% ' + p.y + '%;--foto-zoom:' + p.zoom + ';transform:scale(' + p.zoom + ');transform-origin:' + p.x + '% ' + p.y + '%;';
+    }
+    function fotoPosicaoAplicar(img, item) {
+        if (!img) return;
+        var p = fotoPosicaoNormalizarCliente(item && item.fotoPosicao) || { x: 50, y: 72, zoom: 1 };
+        img.style.objectPosition = p.x + '% ' + p.y + '%';
+        img.style.setProperty('--foto-zoom', String(p.zoom));
+        img.style.transform = 'scale(' + p.zoom + ')';
+        img.style.transformOrigin = p.x + '% ' + p.y + '%';
+    }
     function fotoClienteEm(item) {
         var em = item ? Number(item.imagemAtualizadaEm) : 0;
         return (isFinite(em) && em > 0) ? em : 0;
@@ -9354,9 +9378,15 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
                 else if (atual.imagem && fotoClienteGenerica(item.imagem) && !fotoClienteGenerica(atual.imagem)) manterAtual = true;
                 else if (atual.imagem && item.imagem && !fotoClienteGenerica(atual.imagem) && !fotoClienteGenerica(item.imagem) && atualEm === 0) manterAtual = true;
             }
-            if (!manterAtual) return item;
+            if (!manterAtual) {
+                if (!fotoPosicaoNormalizarCliente(item.fotoPosicao) && fotoPosicaoNormalizarCliente(atual.fotoPosicao) && novoEm <= atualEm) {
+                    return Object.assign({}, item, { fotoPosicao: atual.fotoPosicao });
+                }
+                return item;
+            }
             var copia = Object.assign({}, item, { imagem: atual.imagem || '' });
             if (atualEm > 0) copia.imagemAtualizadaEm = atualEm;
+            if (fotoPosicaoNormalizarCliente(atual.fotoPosicao)) copia.fotoPosicao = atual.fotoPosicao;
             return copia;
         });
     }
@@ -11879,7 +11909,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         
         card.innerHTML = `
             <div class="menu-item-image-container">
-                <img data-src="${item.imagem}" data-foto-original="${item.imagem}" alt="${item.nome}" class="menu-item-image lazy-load" decoding="async" 
+                <img data-src="${item.imagem}" data-foto-original="${item.imagem}" alt="${item.nome}" class="menu-item-image lazy-load" decoding="async" style="${fotoPosicaoEstilo(item)}" 
                      onerror="fotoItemErro(this)">
                 ${item.destaque ? '<span class="menu-item-badge">⭐ Destaque</span>' : ''}
                 <button class="menu-item-favorite ${favorited ? 'active' : ''}" 
@@ -11990,6 +12020,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         
         const modalImg = document.getElementById('modalImage');
         fotoItemDefinir(modalImg, item.imagem);
+        fotoPosicaoAplicar(modalImg, item);
         modalImg.alt = item.nome;
         
         document.getElementById('modalTitle').textContent = item.nome;
@@ -25733,7 +25764,7 @@ if(window.requestIdleCallback)setTimeout(function(){requestIdleCallback(ocioso,{
             if (!campeas.length) { secao.style.display = 'none'; return; }
             secao.style.display = '';
             var assinatura = campeas.map(function (p) {
-                return p.id + ':' + (p.imagem || '') + ':' + p.precoGrande + ':' + vendaPrecoHtml(p.precoGrande, 'pizza');
+                return p.id + ':' + (p.imagem || '') + ':' + JSON.stringify(p.fotoPosicao || null) + ':' + p.precoGrande + ':' + vendaPrecoHtml(p.precoGrande, 'pizza');
             }).join('|');
             if (assinatura === vendaAssinaturaCampeas) return;
             vendaAssinaturaCampeas = assinatura;
@@ -25742,7 +25773,7 @@ if(window.requestIdleCallback)setTimeout(function(){requestIdleCallback(ocioso,{
                 var img = String(p.imagem || 'imagens/foto-todas.jpg').replace(/"/g, '');
                 return '<article class="venda-mp-card">' +
                     '<div class="venda-mp-foto"><img src="' + img + '" data-foto-original="' + img + '" alt="' + nome + '" loading="lazy" ' +
-                    'onerror="fotoItemErro(this)">' +
+                    'style="' + fotoPosicaoEstilo(p) + '" onerror="fotoItemErro(this)">' +
                     (idx === 0 ? '<span class="venda-mp-selo">⭐ Mais pedida</span>' : '') + '</div>' +
                     '<div class="venda-mp-corpo"><div class="venda-mp-nome">' + nome + '</div>' +
                     '<div class="venda-mp-preco">' + vendaPrecoHtml(p.precoGrande, 'pizza') +
