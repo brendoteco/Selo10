@@ -25741,6 +25741,11 @@ function closeLastOrdersModal() {
      Aplica ao vivo no recheck de 60s, sem recarregar e sem
      tocar no carrinho; botão desligado some e a coluna fecha
      o buraco sozinha.
+     AGRUPADOS (15/12/2026): fechado, só aparece o botão
+     principal (☰ OPÇÕES) para não ocupar o cardápio; tocar
+     nele mostra todos de uma vez, no mesmo formato, lado e
+     ordem configurados (a coluna do lado dele sobe para não
+     tampar o principal); tocar de novo esconde todos.
      ========================================== -->
 <style>
     /* Padrão inicial (antes da config chegar): todos à esquerda. */
@@ -25750,6 +25755,31 @@ function closeLastOrdersModal() {
     #pzFloatBtn{left:calc(26px + var(--safe-left,0px))!important;right:auto!important;bottom:calc(254px + var(--safe-bottom,0px))!important}
     #vozBotaoFlutuante{left:calc(24px + var(--safe-left,0px))!important;right:auto!important;bottom:calc(336px + var(--safe-bottom,0px))!important}
     #promoFloatBall{left:calc(20px + var(--safe-left,0px))!important;right:auto!important;bottom:calc(410px + var(--safe-bottom,0px))!important}
+    /* Botão principal que agrupa os flutuantes (15/12/2026) */
+    #botoesFlutuantesPrincipal{
+        position:fixed;left:calc(24px + var(--safe-left,0px));right:auto;
+        bottom:calc(24px + var(--safe-bottom,0px));z-index:1002;
+        width:60px;height:60px;padding:0;border:3px solid #fff;border-radius:50%;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;
+        background:linear-gradient(135deg,#FF6B35 0%,#E85A04 60%,#C2410C 100%);
+        color:#fff;font-family:inherit;cursor:pointer;touch-action:manipulation;
+        box-shadow:0 8px 30px rgba(232,90,4,.55),0 0 0 4px rgba(255,107,53,.2);
+        transition:transform .25s ease,box-shadow .25s ease;
+    }
+    #botoesFlutuantesPrincipal:hover{transform:scale(1.1)}
+    #botoesFlutuantesPrincipal .bfp-icone{font-size:24px;line-height:1;font-weight:900}
+    #botoesFlutuantesPrincipal .bfp-rotulo{font-size:8px;font-weight:800;letter-spacing:.5px;margin-top:2px;line-height:1.1}
+    /* Fechado: some a pilha inteira, fica só o principal.
+       visibility/opacity (não display) para não brigar com quem
+       liga/desliga cada botão (jogos, promo, microfone...). */
+    body.flutuantes-agrupados-fechados .whatsapp-float,
+    body.flutuantes-agrupados-fechados #lastOrdersBtn,
+    body.flutuantes-agrupados-fechados #cronoFloatBtn,
+    body.flutuantes-agrupados-fechados #pzFloatBtn,
+    body.flutuantes-agrupados-fechados #vozBotaoFlutuante,
+    body.flutuantes-agrupados-fechados #promoFloatBall{
+        opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+    }
 </style>
 <script>
 (function () {
@@ -25762,6 +25792,34 @@ function closeLastOrdersModal() {
         { id: 'microfone', rotulo: 'Microfone', seletor: '#vozBotaoFlutuante', largura: 60, altura: 60 },
         { id: 'promo', rotulo: 'Promoção/Combo', seletor: '#promoFloatBall', largura: 80, altura: 80 }
     ];
+    var PRINCIPAL_LARGURA = 60, PRINCIPAL_ALTURA = 60;
+    var flutuantesAbertos = false; // fechado por padrão: só o principal
+    var botaoPrincipal = document.getElementById('botoesFlutuantesPrincipal');
+    if (!botaoPrincipal) {
+        botaoPrincipal = document.createElement('button');
+        botaoPrincipal.type = 'button';
+        botaoPrincipal.id = 'botoesFlutuantesPrincipal';
+        botaoPrincipal.innerHTML = '<span class="bfp-icone" aria-hidden="true">☰</span><span class="bfp-rotulo">OPÇÕES</span>';
+        botaoPrincipal.setAttribute('aria-label', 'Mostrar botões de atalho');
+        botaoPrincipal.setAttribute('aria-expanded', 'false');
+        botaoPrincipal.title = 'Mostrar botões de atalho';
+        document.body.appendChild(botaoPrincipal);
+    }
+    // Lado do principal: lado da maioria dos botões configurados;
+    // empate = lado do botão de menor ordem. Estável mesmo quando
+    // um botão aparece/some (promo, pedir novamente).
+    function ladoBotaoPrincipal(cfg) {
+        var normalizada = normalizarBotoesFlutuantes(cfg);
+        var contagem = { esquerda: 0, direita: 0 };
+        var primeiro = null;
+        BOTOES_FLUTUANTES.forEach(function (b) {
+            var c = normalizada[b.id];
+            contagem[c.lado]++;
+            if (!primeiro || c.ordem < primeiro.ordem) primeiro = c;
+        });
+        if (contagem.esquerda === contagem.direita) return primeiro ? primeiro.lado : 'esquerda';
+        return contagem.direita > contagem.esquerda ? 'direita' : 'esquerda';
+    }
     function botoesFlutuantesPadrao() {
         var p = {};
         BOTOES_FLUTUANTES.forEach(function (b, i) { p[b.id] = { lado: 'esquerda', ordem: i }; });
@@ -25794,9 +25852,10 @@ function closeLastOrdersModal() {
     }
     // Cálculo puro (testável): ordem menor = mais embaixo na coluna.
     // visiveis: { id: true/false }; tamanhos opcionais { id:{largura,altura} }.
-    function calcularBotoesFlutuantes(config, visiveis, tamanhos) {
+    function calcularBotoesFlutuantes(config, visiveis, tamanhos, opcoes) {
         var cfg = normalizarBotoesFlutuantes(config);
         var base = 24, respiro = 14, margem = 20;
+        var extraPorLado = (opcoes && opcoes.extraPorLado) || {};
         var colunas = { esquerda: [], direita: [] };
         BOTOES_FLUTUANTES.forEach(function (b) {
             if (visiveis && visiveis[b.id] === false) return;
@@ -25813,7 +25872,7 @@ function closeLastOrdersModal() {
                 return (a.ordem - b.ordem) || a.id.localeCompare(b.id);
             });
             var larguraColuna = lista.reduce(function (m, b) { return Math.max(m, b.largura); }, 0);
-            var bottom = base;
+            var bottom = base + (Number(extraPorLado[lado]) || 0);
             lista.forEach(function (b) {
                 posicoes[b.id] = {
                     lado: lado, ordem: b.ordem, bottom: bottom,
@@ -25828,7 +25887,11 @@ function closeLastOrdersModal() {
     function elementoVisivel(el) {
         if (!el) return false;
         var estilo = window.getComputedStyle ? window.getComputedStyle(el) : null;
-        if (estilo && (estilo.display === 'none' || estilo.visibility === 'hidden')) return false;
+        if (estilo && estilo.display === 'none') return false;
+        // Fechado, a pilha fica visibility:hidden pelo agrupamento;
+        // isso não é botão desligado, então a posição continua
+        // calculada e abrir mostra tudo já no lugar certo.
+        if (flutuantesAbertos && estilo && estilo.visibility === 'hidden') return false;
         return true;
     }
     function aplicarBotoesFlutuantes() {
@@ -25844,7 +25907,31 @@ function closeLastOrdersModal() {
                     altura: el.offsetHeight || b.altura
                 };
             });
-            var posicoes = calcularBotoesFlutuantes(cfg, visiveis, tamanhos);
+            var ladoPrincipal = ladoBotaoPrincipal(cfg);
+            var extraPorLado = { esquerda: 0, direita: 0 };
+            if (flutuantesAbertos) extraPorLado[ladoPrincipal] = PRINCIPAL_ALTURA + 14;
+            var posicoes = calcularBotoesFlutuantes(cfg, visiveis, tamanhos, { extraPorLado: extraPorLado });
+            if (botaoPrincipal) {
+                var larguraColunaPrincipal = PRINCIPAL_LARGURA;
+                BOTOES_FLUTUANTES.forEach(function (b) {
+                    if (visiveis[b.id] && posicoes[b.id] && posicoes[b.id].lado === ladoPrincipal) {
+                        larguraColunaPrincipal = Math.max(larguraColunaPrincipal, posicoes[b.id].largura);
+                    }
+                });
+                var deslocamentoPrincipal = 20 + Math.round((larguraColunaPrincipal - PRINCIPAL_LARGURA) / 2);
+                var definirPrincipal = function (prop, valor) {
+                    if (botaoPrincipal.style.getPropertyValue(prop) !== valor) botaoPrincipal.style.setProperty(prop, valor, 'important');
+                };
+                definirPrincipal('bottom', 'calc(24px + var(--safe-bottom, 0px))');
+                if (ladoPrincipal === 'esquerda') {
+                    definirPrincipal('left', 'calc(' + deslocamentoPrincipal + 'px + var(--safe-left, 0px))');
+                    definirPrincipal('right', 'auto');
+                } else {
+                    definirPrincipal('right', 'calc(' + deslocamentoPrincipal + 'px + var(--safe-right, 0px))');
+                    definirPrincipal('left', 'auto');
+                }
+                botaoPrincipal.setAttribute('data-botao-flutuante-lado', ladoPrincipal);
+            }
             BOTOES_FLUTUANTES.forEach(function (b) {
                 var el = elementos[b.id], p = posicoes[b.id];
                 if (!el || !p) return;
@@ -25868,13 +25955,61 @@ function closeLastOrdersModal() {
             return {};
         }
     }
+    // Abrir/fechar a pilha. Só mexe em classe/aria/tabindex dos
+    // botões; a função de cada um (onclick/href) fica intacta.
+    function alternarBotoesFlutuantes(forcar) {
+        flutuantesAbertos = (typeof forcar === 'boolean') ? forcar : !flutuantesAbertos;
+        document.body.classList.toggle('flutuantes-agrupados-fechados', !flutuantesAbertos);
+        document.body.classList.toggle('flutuantes-agrupados-abertos', flutuantesAbertos);
+        if (botaoPrincipal) {
+            var icone = botaoPrincipal.querySelector('.bfp-icone');
+            var rotulo = botaoPrincipal.querySelector('.bfp-rotulo');
+            if (icone) icone.textContent = flutuantesAbertos ? '✕' : '☰';
+            if (rotulo) rotulo.textContent = flutuantesAbertos ? 'FECHAR' : 'OPÇÕES';
+            botaoPrincipal.setAttribute('aria-expanded', flutuantesAbertos ? 'true' : 'false');
+            botaoPrincipal.setAttribute('aria-label', flutuantesAbertos ? 'Esconder botões de atalho' : 'Mostrar botões de atalho');
+            botaoPrincipal.title = flutuantesAbertos ? 'Esconder botões de atalho' : 'Mostrar botões de atalho';
+        }
+        BOTOES_FLUTUANTES.forEach(function (b) {
+            var el = document.querySelector(b.seletor);
+            if (!el) return;
+            if (flutuantesAbertos) {
+                el.removeAttribute('aria-hidden');
+                if (el.getAttribute('data-tabindex-original') !== null) {
+                    var original = el.getAttribute('data-tabindex-original');
+                    if (original === '') el.removeAttribute('tabindex');
+                    else el.setAttribute('tabindex', original);
+                    el.removeAttribute('data-tabindex-original');
+                }
+            } else {
+                el.setAttribute('aria-hidden', 'true');
+                if (el.getAttribute('data-tabindex-original') === null) {
+                    el.setAttribute('data-tabindex-original', el.getAttribute('tabindex') || '');
+                }
+                el.setAttribute('tabindex', '-1');
+            }
+        });
+        aplicarBotoesFlutuantes();
+        return flutuantesAbertos;
+    }
+    if (botaoPrincipal) {
+        botaoPrincipal.addEventListener('click', function () { alternarBotoesFlutuantes(); });
+    }
+    document.addEventListener('keydown', function (e) {
+        if (flutuantesAbertos && (e.key === 'Escape' || e.key === 'Esc')) alternarBotoesFlutuantes(false);
+    });
     window.aplicarBotoesFlutuantes = aplicarBotoesFlutuantes;
     window.normalizarBotoesFlutuantes = normalizarBotoesFlutuantes;
+    window.alternarBotoesFlutuantes = alternarBotoesFlutuantes;
     window._testeBotoesFlutuantes = {
         padrao: botoesFlutuantesPadrao,
         normalizar: normalizarBotoesFlutuantes,
         calcular: calcularBotoesFlutuantes,
         aplicar: aplicarBotoesFlutuantes,
+        alternar: alternarBotoesFlutuantes,
+        abertos: function () { return flutuantesAbertos; },
+        principal: function () { return botaoPrincipal; },
+        ladoPrincipal: ladoBotaoPrincipal,
         botoes: BOTOES_FLUTUANTES
     };
     // Botão que aparece/some (promo, jogos, microfone) fecha/abre
@@ -25891,7 +26026,7 @@ function closeLastOrdersModal() {
             if (el) observador.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
         });
     }
-    aplicarBotoesFlutuantes();
+    alternarBotoesFlutuantes(false); // nasce fechado: só o principal
     window.addEventListener('resize', agendarAplicacao);
     setInterval(aplicarBotoesFlutuantes, 5000);
 })();
