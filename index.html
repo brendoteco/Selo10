@@ -7480,9 +7480,14 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
                 <a href="#" id="cronoLinkMaps" target="_blank" rel="noopener noreferrer" class="crono-btn crono-btn-maps">
                     <i class="fab fa-google"></i> 1. Avaliar no Google Maps
                 </a>
-                <a href="#" id="cronoLinkWhats" target="_blank" rel="noopener noreferrer" class="crono-btn crono-btn-whatsapp">
-                    <i class="fab fa-whatsapp"></i> 2. Pedir código ao atendente
-                </a>
+                <div class="crono-codigo-wrap">
+                    <input type="text" id="cronoNomeEstrelas" class="crono-input-codigo" style="text-transform:none;letter-spacing:0;" placeholder="Seu nome" maxlength="60" autocomplete="name">
+                    <input type="tel" id="cronoTelefoneEstrelas" class="crono-input-codigo" style="text-transform:none;letter-spacing:0;" placeholder="Seu WhatsApp (61) 99999-9999" maxlength="20" autocomplete="tel" inputmode="tel">
+                    <button type="button" id="cronoBtnPedirEstrelas" class="crono-btn crono-btn-whatsapp" onclick="pedirCodigoEstrelas()">
+                        <i class="fab fa-whatsapp"></i> 2. Pedir código ao atendente
+                    </button>
+                    <p class="crono-nota" id="cronoEstrelasStatus" style="display:none;"></p>
+                </div>
                 <div class="crono-codigo-wrap">
                     <input type="text" id="cronoInputCodigo" class="crono-input-codigo" placeholder="Digite o código aqui" maxlength="20" autocomplete="off">
                     <button class="crono-btn crono-btn-confirmar" onclick="cronoConfirmarCodigo()">
@@ -7490,7 +7495,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
                     </button>
                     <p class="crono-nota" id="cronoCodigoErro" style="display:none; color: var(--danger);">Código inválido. Confira com o atendente e tente de novo.</p>
                 </div>
-                <p class="crono-nota">O atendente confirma sua avaliação de 5 estrelas no mapa e te passa o código pelo WhatsApp. 🙏</p>
+                <p class="crono-nota">O atendente confirma sua avaliação de 5 estrelas no mapa e te passa o código no seu WhatsApp. 🙏</p>
             </div>
 
             <!-- Estado: sem chances (já usou o bônus da avaliação), pode liberar postando no Instagram -->
@@ -19261,16 +19266,20 @@ function closeLastOrdersModal() {
                 var a = document.getElementById('cronoLinkMaps');
                 if (a) a.href = link;
 
-                var numero = (CONFIG.whatsappNumero || '').replace(/\D/g, '');
-                var msg = encodeURIComponent('Olá! Avaliei a pizzaria com 5 estrelas no Google Maps 🌟 e quero o código para ganhar mais ' + cronoChancesAvaliacao() + ' chances no Jogo do Cronômetro 🎯');
-                var wa = document.getElementById('cronoLinkWhats');
-                if (wa) wa.href = numero ? ('https://wa.me/' + numero + '?text=' + msg) : '#';
 
                 var erro = document.getElementById('cronoCodigoErro');
                 if (erro) erro.style.display = 'none';
                 var input = document.getElementById('cronoInputCodigo');
                 if (input) input.value = '';
 
+                try {
+                    var nomeSalvo = localStorage.getItem('pp_nome_estrelas');
+                    var telSalvo = localStorage.getItem('pp_tel_estrelas');
+                    var nomeEl2 = document.getElementById('cronoNomeEstrelas');
+                    var telEl2 = document.getElementById('cronoTelefoneEstrelas');
+                    if (nomeEl2 && nomeSalvo && !nomeEl2.value) nomeEl2.value = nomeSalvo;
+                    if (telEl2 && telSalvo && !telEl2.value) telEl2.value = telSalvo;
+                } catch (e) {}
                 cronoMostrarView('cronoViewAvaliar');
             } else if (!cronoPostouJaUsadoAlgumDia()) {
                 var numeroP = (CONFIG.whatsappNumero || '').replace(/\D/g, '');
@@ -19397,6 +19406,43 @@ function closeLastOrdersModal() {
         function cronoNormalizarCodigo(str) {
             return String(str || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
         }
+
+
+        // Pedido de código 5 estrelas: grava na nuvem para o PDV
+        // notificar o atendente, que confere e envia o código no
+        // WhatsApp do cliente. Nó: pedidosCodigoEstrelas/<id>
+        window.pedirCodigoEstrelas = function() {
+            var nomeEl = document.getElementById('cronoNomeEstrelas');
+            var telEl = document.getElementById('cronoTelefoneEstrelas');
+            var btn = document.getElementById('cronoBtnPedirEstrelas');
+            var status = document.getElementById('cronoEstrelasStatus');
+            var nome = nomeEl ? nomeEl.value.trim() : '';
+            var telefone = telEl ? telEl.value.replace(/\D/g, '') : '';
+            if (telefone.length === 10 || telefone.length === 11) telefone = '55' + telefone;
+            function mostrar(txt, ok) {
+                if (!status) return;
+                status.style.display = 'block';
+                status.style.color = ok ? '#2ecc71' : 'var(--danger)';
+                status.style.fontSize = '13px';
+                status.textContent = txt;
+            }
+            if (nome.length < 2) { mostrar('Digite seu nome para o atendente te reconhecer. 🙏', false); if (nomeEl) nomeEl.focus(); return; }
+            if (!/^55\d{10,11}$/.test(telefone)) { mostrar('Digite seu WhatsApp com DDD, ex.: (61) 99999-9999.', false); if (telEl) telEl.focus(); return; }
+            if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
+            mostrar('Enviando seu pedido para o atendente...', true);
+            var id = 'est_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+            var pedido = { nome: nome, telefone: telefone, jogo: 'guarana', tipo: 'avaliacao5estrelas', status: 'pendente', criadoEm: Date.now() };
+            fetch('https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/pedidosCodigoEstrelas/' + id + '.json', {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pedido)
+            }).then(function(r) {
+                if (!r.ok) throw new Error('firebase');
+                mostrar('✅ Pedido enviado! O atendente vai conferir suas 5 estrelas e mandar o código no seu WhatsApp. Depois é só digitar o código aqui embaixo. 🙏', true);
+                try { localStorage.setItem('pp_nome_estrelas', nome); localStorage.setItem('pp_tel_estrelas', telefone); } catch (e) {}
+            }).catch(function() {
+                mostrar('Não consegui enviar agora — confira a internet e toque de novo.', false);
+                if (btn) { btn.disabled = false; btn.style.opacity = ''; }
+            });
+        };
 
         window.cronoConfirmarCodigo = function() {
             var input = document.getElementById('cronoInputCodigo');
