@@ -1,0 +1,17 @@
+{
+  "name": "Perfect Pizzaria",
+  "short_name": "Perfect",
+  "display": "standalone",
+  "background_color": "#201006",
+  "theme_color": "#C2410C",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "start_url": ".",
+  "scope": "."
+}
