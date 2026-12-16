@@ -1,7 +1,8 @@
 <!DOCTYPE html>
+<!-- VERSAO: 2026-12-16-abertura-rapida2 -->
 <html lang="pt-BR">
 <head>
-<!-- VERSAO: 2026-12-16-sem-sw-invalido -->
+<!-- VERSAO: 2026-12-16-abertura-rapida2 -->
 <meta name="google-site-verification" content="rysdLlAvv_n_XOS36FvHldvfS84Sx25toy7FNlZxNlM" />
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=selo10*/
 (function(){var SYS='selo10',K='guardiao_'+SYS+'_',BASE='https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/erros/'+SYS+'/';
@@ -19,7 +20,7 @@ function enviarFila(){if(enviando||!navigator.onLine)return;var f=fila();if(!f.l
  }).then(function(r){enviando=false;if(r&&r.ok){var f2=fila();f2.shift();ls('fila',JSON.stringify(f2));enviarFila()}})
  .catch(function(){enviando=false})}
 function registrar(msg){try{var m=String(msg||'erro').slice(0,180);
- var versao=(document.documentElement.innerHTML.match(/(?:VERSAO|VERSÃO)[:= ]+([A-Za-z0-9._-]+)/)||[])[1]||'';
+ var versao='';try{for(var ci=0;ci<document.childNodes.length;ci++){var cn=document.childNodes[ci];if(cn.nodeType===8){var cm=cn.nodeValue.match(/VERSAO:\s*([A-Za-z0-9._-]+)/);if(cm){versao=cm[1];break}}}}catch(e){}
  var f=fila();f.push({chave:chave(m,versao),msg:m,versao:versao,hora:new Date().toISOString(),pagina:location.pathname});
  ls('fila',JSON.stringify(f.slice(-30)));enviarFila()}catch(e){}}
 function guardar(){try{var campos=[];document.querySelectorAll('input,textarea,select').forEach(function(el,i){
@@ -22107,7 +22108,7 @@ function closeLastOrdersModal() {
         <div class="voz-privacidade">🔒 Sua voz não é gravada nem enviada para ninguém. O celular só transforma o que você fala em texto, aqui mesmo no aparelho.</div>
     </div>
 </div>
-<script>
+<script type="text/plain" id="vozCodigo">
 (function () {
     'use strict';
 
@@ -25524,6 +25525,11 @@ function closeLastOrdersModal() {
     };
 })();
 </script>
+<script>/* Voz fora da abertura: codigo so interpreta no clique ou ocioso */
+(function(){var pronto=false;window.__vozCarregar=function(){if(pronto)return;pronto=true;var c=document.getElementById('vozCodigo');(0,eval)(c.textContent);};
+window.vozAbrir=function(){var stub=window.vozAbrir;window.__vozCarregar();if(window.vozAbrir!==stub)return window.vozAbrir.apply(null,arguments);};
+function ocioso(){try{window.__vozCarregar()}catch(e){}}
+if(window.requestIdleCallback)setTimeout(function(){requestIdleCallback(ocioso,{timeout:8000})},4000);else setTimeout(ocioso,6000);})();</script>
 <script>
     // ==========================================
     // PRIMEIRA TELA QUE VENDE (12/12/2026)
@@ -26183,5 +26189,7 @@ function closeLastOrdersModal() {
     setInterval(aplicarBotoesFlutuantes, 5000);
 })();
 </script>
+<script>/* Cache da abertura (sw.js ao lado do index; sem ele, nada muda) */
+window.addEventListener('load',function(){setTimeout(function(){try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}},1500)});</script>
 </body>
 </html>
