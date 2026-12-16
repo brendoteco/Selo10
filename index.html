@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<!-- VERSAO: 2026-12-16-sem-sw-invalido -->
 <meta name="google-site-verification" content="rysdLlAvv_n_XOS36FvHldvfS84Sx25toy7FNlZxNlM" />
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=selo10*/
 (function(){var SYS='selo10',K='guardiao_'+SYS+'_',BASE='https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/erros/'+SYS+'/';
@@ -36,7 +37,7 @@ function recarregar(){guardar();ls('ultima',String(Date.now()));ls('restaurar','
  catch(e){location.replace(u.href)}}
 var tratando=false;
 function tratar(msg){if(tratando)return;var m=String(msg||'');
- if(/ResizeObserver|Script error\.?$|ResizeObserver loop/i.test(m))return;
+ if(/ResizeObserver|Script error\.?$|ResizeObserver loop|ServiceWorker|serviceWorker\.register/i.test(m))return;
  tratando=true;registrar(m);guardar();
  var ultima=parseInt(ls('ultima')||'0',10);
  if(Date.now()-ultima>600000){setTimeout(recarregar,400)}
@@ -1778,6 +1779,8 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         }
         
         .menu-item {
+            content-visibility: auto;
+            contain-intrinsic-size: auto 420px;
             background: linear-gradient(145deg, var(--surface) 0%, #1e1e1e 100%);
             border-radius: var(--radius);
             overflow: hidden;
@@ -10134,13 +10137,17 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         initFidelity(); // Inicializar fidelidade
         initPromoTimer(); // Inicializar cronômetro de promoção - NOVO
         atualizarCronometrosSite();
-        syncOrderHistoryPrices(); // Sincronizar preços do histórico com cardápio atual - NOVO
+        setTimeout(function() { try { syncOrderHistoryPrices(); } catch (e) {} }, 800);
         checkOpeningHours();
         loadSavedData();
         try { inicializarConvite(); } catch (e) { console.warn('[Convite] Inicialização falhou:', e); }
-        try { inicializarEstatisticasSelo10(); } catch (e) {}
-        try { iniciarPresencaSelo10(); } catch (e) {}
-        try { iniciarVisitasPessoasSelo10(); } catch (e) {}
+        // Abertura rapida: estatisticas/presenca/visitas ligam
+        // depois da primeira tela (cardapio e carrinho primeiro).
+        setTimeout(function() {
+            try { inicializarEstatisticasSelo10(); } catch (e) {}
+            try { iniciarPresencaSelo10(); } catch (e) {}
+            try { iniciarVisitasPessoasSelo10(); } catch (e) {}
+        }, 1200);
         renderMenu();
         setupEventListeners();
         showPromotions();
@@ -11850,10 +11857,11 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
             });
         }
         
+        const frag = document.createDocumentFragment();
         sortedItems.forEach((item, index) => {
-            const card = createMenuCard(item, index);
-            grid.appendChild(card);
+            frag.appendChild(createMenuCard(item, index));
         });
+        grid.appendChild(frag);
         
         setupLazyLoading();
     }
@@ -16066,11 +16074,6 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         }
     });
 
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('data:text/javascript,').catch(() => {
-            // Silenciosamente falha - não é crítico
-        });
-    }
 
     // ==========================================
     // ANIMAÇÃO PULSE-RED PARA CRONÔMETRO - NOVO
