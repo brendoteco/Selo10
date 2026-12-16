@@ -8764,6 +8764,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         cronometroTempoAlvo: 10,          // Tempo alvo em segundos que o cliente precisa acertar
         cronometroTolerancia: 0,
         cronometroPremio: "Guaraná 1,5L",
+        cronometroChancesIniciais: 1,
         cronometroChancesAvaliacao: 2,
         cronometroChancesPostou: 2,          // Margem de acerto em segundos. 0 = tem que parar EXATO em 10.00s (nem menos, nem mais) pra ganhar. Aumente (ex: 0.1) se quiser dar uma folga.
         cronometroLinkAvaliacao: "https://goo.gl/maps/DmZjPg73uYK8EA52A", // << TROQUE pelo link de "Avaliar" do Google Maps da pizzaria (idealmente o link direto de escrever avaliação)
@@ -8790,6 +8791,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         pizzaGameTempoAlvo: 10,             // Tempo alvo em segundos que o cliente precisa acertar
         pizzaGameTolerancia: 0,
         pizzaGamePremio: "Pizza Grande Tradicional",
+        pizzaGameChancesIniciais: 0,
         pizzaGameChancesPostou: 3,             // Margem de acerto em segundos. 0 = tem que parar EXATO em 10.00s pra ganhar.
         // (Removido o bônus de "avaliação 5 estrelas" deste jogo: aqui a chance só pode vir de
         // comprar Pizza Grande e resgatar o Código da Sorte. O bônus de avaliação continua existindo
@@ -9143,10 +9145,10 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
                     conviteAtivo: dados.conviteAtivo, convitePercentual: dados.convitePercentual,
                     jogoGuaranaAtivo: dados.jogoGuaranaAtivo, jogoGuaranaTempoAlvo: dados.jogoGuaranaTempoAlvo,
                     jogoGuaranaTolerancia: dados.jogoGuaranaTolerancia, jogoGuaranaPremio: dados.jogoGuaranaPremio,
-                    jogoGuaranaChancesAvaliacao: dados.jogoGuaranaChancesAvaliacao, jogoGuaranaChancesPostou: dados.jogoGuaranaChancesPostou,
+                    jogoGuaranaChancesIniciais: dados.jogoGuaranaChancesIniciais, jogoGuaranaChancesAvaliacao: dados.jogoGuaranaChancesAvaliacao, jogoGuaranaChancesPostou: dados.jogoGuaranaChancesPostou,
                     jogoPizzaAtivo: dados.jogoPizzaAtivo, jogoPizzaTempoAlvo: dados.jogoPizzaTempoAlvo,
                     jogoPizzaTolerancia: dados.jogoPizzaTolerancia, jogoPizzaPremio: dados.jogoPizzaPremio,
-                    jogoPizzaChancesPostou: dados.jogoPizzaChancesPostou,
+                    jogoPizzaChancesIniciais: dados.jogoPizzaChancesIniciais, jogoPizzaChancesPostou: dados.jogoPizzaChancesPostou,
                     comboCronometroAtivo: dados.comboCronometroAtivo, comboCronometroSegundos: dados.comboCronometroSegundos,
                     comboCronometroTexto: dados.comboCronometroTexto,
                     selfieAtiva: dados.selfieAtiva, selfieHoraInicio: dados.selfieHoraInicio, selfieHoraFim: dados.selfieHoraFim,
@@ -9481,9 +9483,9 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         function padroesCronometrosSite() {
             return {
                 jogoGuaranaAtivo: true, jogoGuaranaTempoAlvo: 10, jogoGuaranaTolerancia: 0,
-                jogoGuaranaPremio: 'Guaraná 1,5L', jogoGuaranaChancesAvaliacao: 2, jogoGuaranaChancesPostou: 2,
+                jogoGuaranaPremio: 'Guaraná 1,5L', jogoGuaranaChancesIniciais: 1, jogoGuaranaChancesAvaliacao: 2, jogoGuaranaChancesPostou: 2,
                 jogoPizzaAtivo: true, jogoPizzaTempoAlvo: 10, jogoPizzaTolerancia: 0,
-                jogoPizzaPremio: 'Pizza Grande Tradicional', jogoPizzaChancesPostou: 3,
+                jogoPizzaPremio: 'Pizza Grande Tradicional', jogoPizzaChancesIniciais: 0, jogoPizzaChancesPostou: 3,
                 comboCronometroAtivo: true, comboCronometroSegundos: 120,
                 comboCronometroTexto: '⚡ Corra! Essa oferta está acabando!',
                 selfieAtiva: true, selfieHoraInicio: '07:00', selfieHoraFim: '22:00',
@@ -9536,12 +9538,14 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
             n = numeroCronometroSite(dados.jogoGuaranaTempoAlvo, 1, 60); if (n != null) cfg.cronometroTempoAlvo = n;
             n = numeroCronometroSite(dados.jogoGuaranaTolerancia, 0, 2); if (n != null) cfg.cronometroTolerancia = n;
             t = textoCronometroSite(dados.jogoGuaranaPremio); if (t) cfg.cronometroPremio = t;
+            n = inteiroCronometroSite(dados.jogoGuaranaChancesIniciais, 0, 20); if (n != null) cfg.cronometroChancesIniciais = n;
             n = inteiroCronometroSite(dados.jogoGuaranaChancesAvaliacao, 1, 20); if (n != null) cfg.cronometroChancesAvaliacao = n;
             n = inteiroCronometroSite(dados.jogoGuaranaChancesPostou, 1, 20); if (n != null) cfg.cronometroChancesPostou = n;
             if (typeof dados.jogoPizzaAtivo === 'boolean') cfg.pizzaGameAtivo = dados.jogoPizzaAtivo;
             n = numeroCronometroSite(dados.jogoPizzaTempoAlvo, 1, 60); if (n != null) cfg.pizzaGameTempoAlvo = n;
             n = numeroCronometroSite(dados.jogoPizzaTolerancia, 0, 2); if (n != null) cfg.pizzaGameTolerancia = n;
             t = textoCronometroSite(dados.jogoPizzaPremio); if (t) cfg.pizzaGamePremio = t;
+            n = inteiroCronometroSite(dados.jogoPizzaChancesIniciais, 0, 20); if (n != null) cfg.pizzaGameChancesIniciais = n;
             n = inteiroCronometroSite(dados.jogoPizzaChancesPostou, 1, 20); if (n != null) cfg.pizzaGameChancesPostou = n;
             if (typeof dados.comboCronometroAtivo === 'boolean') cfg.promoCronometroAtiva = dados.comboCronometroAtivo;
             n = inteiroCronometroSite(dados.comboCronometroSegundos, 10, 86400); if (n != null) cfg.promoTempoSegundos = n;
@@ -19233,7 +19237,7 @@ function closeLastOrdersModal() {
             } catch (e) {}
             // Novo ciclo (loja abriu de novo) -> reseta chances e prêmio do dia.
             // O uso da avaliação (bônus de 2 chances) é vitalício e não é resetado aqui.
-            var novo = { chances: 1, premioGanho: false, premioCodigo: null, ciclo: cicloAtual, rodada: 0, versao: 0 };
+            var novo = { chances: (CONFIG.cronometroChancesIniciais != null ? CONFIG.cronometroChancesIniciais : 1), premioGanho: false, premioCodigo: null, ciclo: cicloAtual, rodada: 0, versao: 0 };
             cronoSalvarEstado(novo);
             return novo;
         }
@@ -19796,7 +19800,7 @@ function closeLastOrdersModal() {
                 }
             } catch (e) {}
             // Novo ciclo (loja abriu de novo) -> reseta chances e prêmio do dia (começa em 0: precisa comprar pizza ou avaliar para jogar).
-            var novo = { chances: 0, premioGanho: false, premioCodigo: null, ciclo: cicloAtual, rodada: 0, versao: 0 };
+            var novo = { chances: (CONFIG.pizzaGameChancesIniciais != null ? CONFIG.pizzaGameChancesIniciais : 0), premioGanho: false, premioCodigo: null, ciclo: cicloAtual, rodada: 0, versao: 0 };
             pzSalvarEstado(novo);
             return novo;
         }
