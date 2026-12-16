@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<!-- VERSAO: 2026-12-16-auditoria-selo10 -->
+<!-- VERSAO: 2026-12-16-codigo-pedido-whatsapp -->
 <html lang="pt-BR">
 <head>
-<!-- VERSAO: 2026-12-16-auditoria-selo10 -->
+<!-- VERSAO: 2026-12-16-codigo-pedido-whatsapp -->
 <meta name="google-site-verification" content="rysdLlAvv_n_XOS36FvHldvfS84Sx25toy7FNlZxNlM" />
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=selo10*/
 (function(){var SYS='selo10',K='guardiao_'+SYS+'_',BASE='https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/erros/'+SYS+'/';
@@ -14749,8 +14749,8 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
             return ultimoCodigoPedidoPDV;
         } catch (e) {
             console.error('Erro ao gerar código do pedido:', e);
-            ultimoCodigoPedidoPDV = '';
-            return '';
+            ultimoCodigoPedidoPDV = 'PDV1-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+            return ultimoCodigoPedidoPDV;
         }
     }
 
@@ -14916,7 +14916,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         const codigoPedidoPDV = gerarCodigoPedidoPDV(endereco, stampCodes);
         const codigoCurtoPedido = codigoCurtoDoPedido(codigoPedidoPDV);
         if (codigoCurtoPedido) {
-            mensagem += `%0A🔑 *Código do pedido:* #${codigoCurtoPedido}%0A`;
+            mensagem += `%0A🔑 *Código do pedido:* %23${codigoCurtoPedido}%0A`;
         }
         
         mensagem += `%0A⏰ ${encodeURIComponent(CONFIG.horarioFuncionamento)}%0A`;
@@ -17491,7 +17491,7 @@ function closeLastOrdersModal() {
         const codigoPedidoPDV2 = gerarCodigoPedidoPDV(endereco, stampCodes);
         const codigoCurtoPedido2 = codigoCurtoDoPedido(codigoPedidoPDV2);
         if (codigoCurtoPedido2) {
-            mensagem += `%0A🔑 *Código do pedido:* #${codigoCurtoPedido2}%0A`;
+            mensagem += `%0A🔑 *Código do pedido:* %23${codigoCurtoPedido2}%0A`;
         }
 
         mensagem += `%0A⏰ ${encodeURIComponent(CONFIG.horarioFuncionamento)}%0A`;
@@ -26279,7 +26279,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{if('serviceW
 <script>/* Auto-atualizacao do site: versao nova publicada entra sozinha,
    sem recarregar no meio do pedido (carrinho/checkout/digitando espera). */
 (function(){
- var SELO10_VERSAO_ATUAL='2026-12-16-auditoria-selo10';
+ var SELO10_VERSAO_ATUAL='2026-12-16-codigo-pedido-whatsapp';
  var checadaEm=0;
  function ocupado(){
   try{var c=JSON.parse(localStorage.getItem('pizzaria_cart')||'[]');if(Array.isArray(c)&&c.length)return true;}catch(e){}
