@@ -7507,9 +7507,14 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
                 <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="crono-btn crono-btn-maps">
                     <i class="fab fa-instagram"></i> 1. Abrir Instagram
                 </a>
-                <a href="#" id="cronoLinkWhatsPostou" target="_blank" rel="noopener noreferrer" class="crono-btn crono-btn-whatsapp">
-                    <i class="fab fa-whatsapp"></i> 2. Pedir código ao atendente
-                </a>
+                <div class="crono-codigo-wrap">
+                    <input type="text" id="cronoNomePostou" class="crono-input-codigo" style="text-transform:none;letter-spacing:0;" placeholder="Seu nome" maxlength="60" autocomplete="name">
+                    <input type="tel" id="cronoTelefonePostou" class="crono-input-codigo" style="text-transform:none;letter-spacing:0;" placeholder="Seu WhatsApp (61) 99999-9999" maxlength="20" autocomplete="tel" inputmode="tel">
+                    <button type="button" id="cronoBtnPedirPostou" class="crono-btn crono-btn-whatsapp" onclick="pedirCodigoAtendenteJogo('guaranaPostou')">
+                        <i class="fab fa-whatsapp"></i> 2. Pedir código ao atendente
+                    </button>
+                    <p class="crono-nota" id="cronoPostouStatus" style="display:none;"></p>
+                </div>
                 <div class="crono-codigo-wrap">
                     <input type="text" id="cronoInputCodigoPostou" class="crono-input-codigo" placeholder="Digite o código aqui" maxlength="20" autocomplete="off">
                     <button class="crono-btn crono-btn-confirmar" onclick="cronoConfirmarCodigoPostou()">
@@ -7517,7 +7522,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
                     </button>
                     <p class="crono-nota" id="cronoCodigoPostouErro" style="display:none; color: var(--danger);">Código inválido. Confira com o atendente e tente de novo.</p>
                 </div>
-                <p class="crono-nota">O atendente confirma sua postagem e te passa o código pelo WhatsApp. Esse bônus só pode ser usado uma vez. 🙏</p>
+                <p class="crono-nota">O atendente confirma sua postagem e te passa o código no seu WhatsApp. Esse bônus só pode ser usado uma vez. 🙏</p>
             </div>
 
             <!-- Estado: fim de jogo, sem mais chances -->
@@ -7592,9 +7597,14 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
                     <a href="https://www.instagram.com/pizzariaperfect/" target="_blank" rel="noopener noreferrer" class="crono-btn crono-btn-maps">
                         <i class="fab fa-instagram"></i> Abrir Instagram
                     </a>
-                    <a href="#" id="pzLinkWhatsPostou" target="_blank" rel="noopener noreferrer" class="crono-btn crono-btn-whatsapp">
-                        <i class="fab fa-whatsapp"></i> 4. Pedir código ao atendente
-                    </a>
+                    <div class="crono-codigo-wrap">
+                        <input type="text" id="pzNomePostou" class="crono-input-codigo" style="text-transform:none;letter-spacing:0;" placeholder="Seu nome" maxlength="60" autocomplete="name">
+                        <input type="tel" id="pzTelefonePostou" class="crono-input-codigo" style="text-transform:none;letter-spacing:0;" placeholder="Seu WhatsApp (61) 99999-9999" maxlength="20" autocomplete="tel" inputmode="tel">
+                        <button type="button" id="pzBtnPedirPostou" class="crono-btn crono-btn-whatsapp" onclick="pedirCodigoAtendenteJogo('pizzaPostou')">
+                            <i class="fab fa-whatsapp"></i> 4. Pedir código ao atendente
+                        </button>
+                        <p class="crono-nota" id="pzPostouStatus" style="display:none;"></p>
+                    </div>
                     <div class="crono-codigo-wrap">
                         <input type="text" id="pzInputCodigoPostou" class="crono-input-codigo" placeholder="Digite o código aqui" maxlength="20" autocomplete="off">
                         <button class="crono-btn crono-btn-confirmar" onclick="pzConfirmarCodigoPostou()">
@@ -7602,7 +7612,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
                         </button>
                         <p class="crono-nota" id="pzCodigoPostouErro" style="display:none; color: var(--danger);">Código inválido. Confira com o atendente e tente de novo.</p>
                     </div>
-                    <p class="crono-nota">O atendente confirma sua postagem no Story e te passa o código pelo WhatsApp. Você pode usar de novo a cada nova pizza grande comprada. 🙏</p>
+                    <p class="crono-nota">O atendente confirma sua postagem no Story e te passa o código no seu WhatsApp. Você pode usar de novo a cada nova pizza grande comprada. 🙏</p>
                 </div>
             </div>
 
@@ -19282,10 +19292,7 @@ function closeLastOrdersModal() {
                 } catch (e) {}
                 cronoMostrarView('cronoViewAvaliar');
             } else if (!cronoPostouJaUsadoAlgumDia()) {
-                var numeroP = (CONFIG.whatsappNumero || '').replace(/\D/g, '');
-                var msgP = encodeURIComponent('Olá! Postei no Instagram e marquei ' + (CONFIG.selfieInstagram || '@pizzariaperfect') + ' 📸 e quero o código para ganhar mais ' + cronoChancesPostou() + ' chances no Jogo do Cronômetro 🎯');
-                var waP = document.getElementById('cronoLinkWhatsPostou');
-                if (waP) waP.href = numeroP ? ('https://wa.me/' + numeroP + '?text=' + msgP) : '#';
+                preencherNomeTelefoneCodigoJogo('cronoNomePostou', 'cronoTelefonePostou');
 
                 var erroP = document.getElementById('cronoCodigoPostouErro');
                 if (erroP) erroP.style.display = 'none';
@@ -19408,14 +19415,33 @@ function closeLastOrdersModal() {
         }
 
 
-        // Pedido de código 5 estrelas: grava na nuvem para o PDV
-        // notificar o atendente, que confere e envia o código no
-        // WhatsApp do cliente. Nó: pedidosCodigoEstrelas/<id>
-        window.pedirCodigoEstrelas = function() {
-            var nomeEl = document.getElementById('cronoNomeEstrelas');
-            var telEl = document.getElementById('cronoTelefoneEstrelas');
-            var btn = document.getElementById('cronoBtnPedirEstrelas');
-            var status = document.getElementById('cronoEstrelasStatus');
+        // Pedido de código ao atendente (5 estrelas e Postou dos
+        // dois jogos): grava na nuvem para o PDV notificar o
+        // atendente, que confere e envia o código no WhatsApp do
+        // cliente. Nó: pedidosCodigoEstrelas/<id> (mesmo nó dos
+        // três pedidos; tipoCodigo diz qual código o PDV gera).
+        var PEDIDOS_CODIGO_JOGO = {
+            liberacao: { nomeId: 'cronoNomeEstrelas', telId: 'cronoTelefoneEstrelas', btnId: 'cronoBtnPedirEstrelas', statusId: 'cronoEstrelasStatus', jogo: 'guarana', tipo: 'avaliacao5estrelas', prefixo: 'est_', sucesso: '✅ Pedido enviado! O atendente vai conferir suas 5 estrelas e mandar o código no seu WhatsApp. Depois é só digitar o código aqui embaixo. 🙏' },
+            guaranaPostou: { nomeId: 'cronoNomePostou', telId: 'cronoTelefonePostou', btnId: 'cronoBtnPedirPostou', statusId: 'cronoPostouStatus', jogo: 'guarana', tipo: 'postouInstagram', prefixo: 'posg_', sucesso: '✅ Pedido enviado! O atendente vai conferir sua postagem no Instagram e mandar o código no seu WhatsApp. Depois é só digitar o código aqui embaixo. 🙏' },
+            pizzaPostou: { nomeId: 'pzNomePostou', telId: 'pzTelefonePostou', btnId: 'pzBtnPedirPostou', statusId: 'pzPostouStatus', jogo: 'pizza', tipo: 'postouInstagram', prefixo: 'posp_', sucesso: '✅ Pedido enviado! O atendente vai conferir sua postagem no Story e mandar o código no seu WhatsApp. Depois é só digitar o código aqui embaixo. 🙏' }
+        };
+        window.preencherNomeTelefoneCodigoJogo = function(nomeId, telId) {
+            try {
+                var nomeSalvo = localStorage.getItem('pp_nome_estrelas');
+                var telSalvo = localStorage.getItem('pp_tel_estrelas');
+                var nomeEl = document.getElementById(nomeId);
+                var telEl = document.getElementById(telId);
+                if (nomeEl && nomeSalvo && !nomeEl.value) nomeEl.value = nomeSalvo;
+                if (telEl && telSalvo && !telEl.value) telEl.value = telSalvo;
+            } catch (e) {}
+        };
+        window.pedirCodigoAtendenteJogo = function(tipoCodigo) {
+            var cfg = PEDIDOS_CODIGO_JOGO[tipoCodigo];
+            if (!cfg) return;
+            var nomeEl = document.getElementById(cfg.nomeId);
+            var telEl = document.getElementById(cfg.telId);
+            var btn = document.getElementById(cfg.btnId);
+            var status = document.getElementById(cfg.statusId);
             var nome = nomeEl ? nomeEl.value.trim() : '';
             var telefone = telEl ? telEl.value.replace(/\D/g, '') : '';
             if (telefone.length === 10 || telefone.length === 11) telefone = '55' + telefone;
@@ -19430,19 +19456,20 @@ function closeLastOrdersModal() {
             if (!/^55\d{10,11}$/.test(telefone)) { mostrar('Digite seu WhatsApp com DDD, ex.: (61) 99999-9999.', false); if (telEl) telEl.focus(); return; }
             if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
             mostrar('Enviando seu pedido para o atendente...', true);
-            var id = 'est_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-            var pedido = { nome: nome, telefone: telefone, jogo: 'guarana', tipo: 'avaliacao5estrelas', status: 'pendente', criadoEm: Date.now() };
+            var id = cfg.prefixo + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+            var pedido = { nome: nome, telefone: telefone, jogo: cfg.jogo, tipo: cfg.tipo, tipoCodigo: tipoCodigo, status: 'pendente', criadoEm: Date.now() };
             fetch('https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/pedidosCodigoEstrelas/' + id + '.json', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pedido)
             }).then(function(r) {
                 if (!r.ok) throw new Error('firebase');
-                mostrar('✅ Pedido enviado! O atendente vai conferir suas 5 estrelas e mandar o código no seu WhatsApp. Depois é só digitar o código aqui embaixo. 🙏', true);
+                mostrar(cfg.sucesso, true);
                 try { localStorage.setItem('pp_nome_estrelas', nome); localStorage.setItem('pp_tel_estrelas', telefone); } catch (e) {}
             }).catch(function() {
                 mostrar('Não consegui enviar agora — confira a internet e toque de novo.', false);
                 if (btn) { btn.disabled = false; btn.style.opacity = ''; }
             });
         };
+        window.pedirCodigoEstrelas = function() { window.pedirCodigoAtendenteJogo('liberacao'); };
 
         window.cronoConfirmarCodigo = function() {
             var input = document.getElementById('cronoInputCodigo');
@@ -19817,10 +19844,7 @@ function closeLastOrdersModal() {
                 // se ele tentar confirmar sem ter direito, recebe o aviso pra comprar pizza primeiro.
                 var blocoPostou = document.getElementById('pzPostouBloco');
                 if (blocoPostou) blocoPostou.style.display = 'block';
-                var numeroP = (CONFIG.whatsappNumero || '').replace(/\D/g, '');
-                var msgP = encodeURIComponent('Olá! Compartilhei uma foto de vocês no meu Story e marquei ' + (CONFIG.selfieInstagram || '@pizzariaperfect') + ' 📸 e quero o código para ganhar mais ' + pzChancesPostou() + ' chances no Jogo da Pizza Grátis 🍕');
-                var waP = document.getElementById('pzLinkWhatsPostou');
-                if (waP) waP.href = numeroP ? ('https://wa.me/' + numeroP + '?text=' + msgP) : '#';
+                preencherNomeTelefoneCodigoJogo('pzNomePostou', 'pzTelefonePostou');
 
                 var erroP = document.getElementById('pzCodigoPostouErro');
                 if (erroP) erroP.style.display = 'none';
