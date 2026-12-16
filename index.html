@@ -7649,7 +7649,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
     </div>
 
     <!-- WhatsApp Float Button -->
-    <a href="https://wa.me/message/LWHDX32OC3ZMC1" class="whatsapp-float" target="_blank" aria-label="Falar com atendente" rel="noopener noreferrer">
+    <a href="https://wa.me/5561999969637?text=Ol%C3%A1!%20Quero%20falar%20com%20a%20Perfect%20Pizzaria." class="whatsapp-float" target="_blank" aria-label="Falar com atendente" rel="noopener noreferrer">
         <i class="fab fa-whatsapp"></i>
     </a>
 
@@ -8672,7 +8672,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
             <div class="social-links">
                 <a href="https://www.instagram.com/pizzariaperfect/" target="_blank" id="linkInstagram" aria-label="Instagram" rel="noopener noreferrer"><i class="fab fa-instagram"></i></a>
                 <a href="https://www.facebook.com/share/1GxZGRFGce/" target="_blank" id="linkFacebook" aria-label="Facebook" rel="noopener noreferrer"><i class="fab fa-facebook-f"></i></a>
-                <a href="https://wa.me/message/LWHDX32OC3ZMC1" target="_blank" id="linkWhatsApp" aria-label="WhatsApp" rel="noopener noreferrer"><i class="fab fa-whatsapp"></i></a>
+                <a href="https://wa.me/5561999969637?text=Ol%C3%A1!%20Quero%20falar%20com%20a%20Perfect%20Pizzaria." target="_blank" id="linkWhatsApp" aria-label="WhatsApp" rel="noopener noreferrer"><i class="fab fa-whatsapp"></i></a>
             </div>
         </div>
     </footer>
@@ -25780,6 +25780,25 @@ function closeLastOrdersModal() {
     body.flutuantes-agrupados-fechados #promoFloatBall{
         opacity:0!important;visibility:hidden!important;pointer-events:none!important;
     }
+    /* Aberto: cada botão recebe o toque direto, sem overlay invisível
+       e sem o ícone/texto interno interceptar o clique. Botão desligado
+       continua fora pelo display:none de quem liga/desliga cada um. */
+    body.flutuantes-agrupados-abertos .whatsapp-float,
+    body.flutuantes-agrupados-abertos #lastOrdersBtn,
+    body.flutuantes-agrupados-abertos #cronoFloatBtn,
+    body.flutuantes-agrupados-abertos #pzFloatBtn,
+    body.flutuantes-agrupados-abertos #vozBotaoFlutuante,
+    body.flutuantes-agrupados-abertos #promoFloatBall{
+        opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+    }
+    body.flutuantes-agrupados-abertos .whatsapp-float > *,
+    body.flutuantes-agrupados-abertos #lastOrdersBtn > *,
+    body.flutuantes-agrupados-abertos #cronoFloatBtn > *,
+    body.flutuantes-agrupados-abertos #pzFloatBtn > *,
+    body.flutuantes-agrupados-abertos #vozBotaoFlutuante > *,
+    body.flutuantes-agrupados-abertos #promoFloatBall > *{
+        pointer-events:none!important;
+    }
 </style>
 <script>
 (function () {
@@ -25894,8 +25913,36 @@ function closeLastOrdersModal() {
         if (flutuantesAbertos && estilo && estilo.visibility === 'hidden') return false;
         return true;
     }
+    // WhatsApp flutuante: link direto para o número da loja vindo da
+    // config ao vivo (PDV), nunca o link curto antigo, que não
+    // abria direto na conversa da pizzaria. Número vazio ou
+    // inválido na config cai no número oficial da loja.
+    function urlWhatsAppFlutuante() {
+        var numero = '';
+        try {
+            if (typeof CONFIG !== 'undefined' && CONFIG && CONFIG.whatsappNumero) {
+                numero = String(CONFIG.whatsappNumero).replace(/\D/g, '');
+            }
+        } catch (e) { numero = ''; }
+        if (numero.length === 10 || numero.length === 11) numero = '55' + numero;
+        if (!/^55\d{10,11}$/.test(numero)) numero = '5561999969637';
+        return 'https://wa.me/' + numero + '?text=' +
+            encodeURIComponent('Olá! Quero falar com a Perfect Pizzaria.');
+    }
+    function atualizarLinkWhatsAppFlutuante() {
+        var url = urlWhatsAppFlutuante();
+        ['.whatsapp-float', '#linkWhatsApp'].forEach(function (seletor) {
+            var el = document.querySelector(seletor);
+            if (!el) return;
+            if (el.getAttribute('href') !== url) el.setAttribute('href', url);
+            el.setAttribute('target', '_blank');
+            el.setAttribute('rel', 'noopener noreferrer');
+        });
+        return url;
+    }
     function aplicarBotoesFlutuantes() {
         try {
+            atualizarLinkWhatsAppFlutuante();
             var cfg = (typeof CONFIG !== 'undefined' && CONFIG) ? CONFIG.botoesFlutuantes : null;
             var elementos = {}, visiveis = {}, tamanhos = {};
             BOTOES_FLUTUANTES.forEach(function (b) {
@@ -25999,6 +26046,7 @@ function closeLastOrdersModal() {
         if (flutuantesAbertos && (e.key === 'Escape' || e.key === 'Esc')) alternarBotoesFlutuantes(false);
     });
     window.aplicarBotoesFlutuantes = aplicarBotoesFlutuantes;
+    window.atualizarLinkWhatsAppFlutuante = atualizarLinkWhatsAppFlutuante;
     window.normalizarBotoesFlutuantes = normalizarBotoesFlutuantes;
     window.alternarBotoesFlutuantes = alternarBotoesFlutuantes;
     window._testeBotoesFlutuantes = {
@@ -26010,6 +26058,8 @@ function closeLastOrdersModal() {
         abertos: function () { return flutuantesAbertos; },
         principal: function () { return botaoPrincipal; },
         ladoPrincipal: ladoBotaoPrincipal,
+        urlWhatsApp: urlWhatsAppFlutuante,
+        atualizarWhatsApp: atualizarLinkWhatsAppFlutuante,
         botoes: BOTOES_FLUTUANTES
     };
     // Botão que aparece/some (promo, jogos, microfone) fecha/abre
