@@ -7877,7 +7877,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
             <!-- ==========================================
                  BANNER COMBO FAMÍLIA - TOPO DO CARDÁPIO
                  ========================================== -->
-            <div class="combo-familia-banner" onclick="openPromoModal()" role="button" tabindex="0" aria-label="Combo Família R$ 100,00">
+            <div class="combo-familia-banner" id="comboBannerSite" onclick="openPromoModal()" role="button" tabindex="0" aria-label="Combo Família R$ 100,00">
                 <div class="combo-familia-banner-left">
                     <div class="combo-familia-banner-badge">🔥 MELHOR OFERTA</div>
                     <div class="combo-familia-banner-title">Combo Família</div>
@@ -9781,6 +9781,61 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
     window.fecharConviteAvaliacaoGooglePosEnvio = fecharConviteAvaliacaoGooglePosEnvio;
     window._testeAvaliacaoGoogle = { url: avaliacaoGoogleUrlAtual, linha: linhaAvaliacaoGoogle, acrescentar: acrescentarAvaliacaoGoogle, mostrarPosEnvio: mostrarConviteAvaliacaoGooglePosEnvio, fecharPosEnvio: fecharConviteAvaliacaoGooglePosEnvio, atualizarPosEnvio: atualizarConviteAvaliacaoGooglePosEnvio };
         var _configLojaAplicada = false;
+
+        // ===== Combos editaveis no PDV (Config > Combos) =====
+        function comboPadraoSite() { return { id:'combo-familia', nome:'Combo Família', descricao:'Pizza Grande + Guaraná 1,5L + Borda Grátis', preco:100, precoAntigo:120, itens:['1 Pizza Grande (sabores até R$ 80,00*)','1 Guaraná 1,5L','Borda Recheada GRÁTIS (Catupiry ou Cheddar)','Entrega rápida na sua casa'], tipo:'configuravel', tamanho:'Grande', maxSabores:3, precoMaxSabor:80, borda:'gratis', bebida:'Guaraná 1,5L', foto:'imagens/foto-todas.jpg', dias:[0,1,2,3,4,5,6], ativo:true }; }
+        function normalizarCombosSite(lista) {
+            if (!Array.isArray(lista)) return [comboPadraoSite()];
+            var vistos={}, out=[];
+            lista.forEach(function(x,i){ if(!x||typeof x!=='object')return; var nome=String(x.nome||'').trim().slice(0,80); if(!nome)return;
+                var preco=Number(String(x.preco).replace(',','.')); if(!isFinite(preco)||preco<=0)return;
+                var id=String(x.id||('combo-'+(i+1))).replace(/[^A-Za-z0-9_-]/g,'-').slice(0,60)||('combo-'+(i+1)); if(vistos[id])id=id+'-'+(i+1); vistos[id]=true;
+                var antigo=Number(String(x.precoAntigo==null?'':x.precoAntigo).replace(',','.'));
+                var itens=Array.isArray(x.itens)?x.itens:String(x.itens||'').split(/\n/);
+                itens=itens.map(function(t){return String(t||'').trim().slice(0,120);}).filter(Boolean).slice(0,12);
+                var dias=Array.isArray(x.dias)?x.dias.map(Number).filter(function(d){return d>=0&&d<=6&&Math.floor(d)===d;}):[0,1,2,3,4,5,6];
+                dias=dias.filter(function(d,j){return dias.indexOf(d)===j;});
+                var maxS=parseInt(x.maxSabores,10); if(!(maxS>=1&&maxS<=3))maxS=3;
+                var pMax=Number(String(x.precoMaxSabor==null?0:x.precoMaxSabor).replace(',','.')); if(!isFinite(pMax)||pMax<0)pMax=0;
+                out.push({id:id,nome:nome,descricao:String(x.descricao||'').trim().slice(0,140),preco:Math.round(preco*100)/100,precoAntigo:(isFinite(antigo)&&antigo>preco)?Math.round(antigo*100)/100:0,itens:itens,tipo:x.tipo==='pronto'?'pronto':'configuravel',tamanho:['Grande','Média','Pequena'].indexOf(x.tamanho)>=0?x.tamanho:'Grande',maxSabores:maxS,precoMaxSabor:pMax,borda:x.borda==='sem'?'sem':'gratis',bebida:String(x.bebida||'').trim().slice(0,60),foto:String(x.foto||'').trim().slice(0,500),dias:dias,ativo:x.ativo!==false});
+            }); return out;
+        }
+        function combosSite() { if (!Array.isArray(CONFIG.combos)) CONFIG.combos = [comboPadraoSite()]; return CONFIG.combos; }
+        function combosAtivosHojeSite(agora) { var dia=(agora||new Date()).getDay(); return combosSite().filter(function(x){return x.ativo!==false && x.dias.indexOf(dia)>=0;}); }
+        function comboEscSite(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+        function comboFmtSite(v){return 'R$ '+Number(v||0).toFixed(2).replace('.',',');}
+        function renderCombosSite() {
+            var ativos = combosAtivosHojeSite();
+            var banner = document.getElementById('comboBannerSite');
+            if (banner) {
+                banner.style.display = ativos.length ? '' : 'none';
+                if (ativos.length) { var b=ativos[0];
+                    banner.setAttribute('aria-label', b.nome+' '+comboFmtSite(b.preco));
+                    var t=banner.querySelector('.combo-familia-banner-title'); if(t)t.textContent=b.nome;
+                    var d=banner.querySelector('.combo-familia-banner-desc'); if(d)d.textContent=b.descricao||b.itens.join(' + ');
+                    var pr=banner.querySelector('.combo-familia-banner-price'); if(pr){pr.setAttribute('data-preco-valor',b.preco);pr.innerHTML='<small>R$</small><strong>'+Number(b.preco).toFixed(2).replace('.',',')+'</strong>';}
+                    var ec=banner.querySelector('.combo-familia-banner-economia');
+                    if(ec){ if(b.precoAntigo>b.preco){ec.style.display='';ec.innerHTML='<span class="de">De '+comboFmtSite(b.precoAntigo)+'</span> <span class="economia-tag">Economia '+comboFmtSite(b.precoAntigo-b.preco)+'</span>';} else ec.style.display='none'; }
+                }
+            }
+            var bola=document.getElementById('promoFloatBall'); if(bola && !ativos.length) bola.style.display='none';
+            var corpo=document.getElementById('promoBody');
+            if (corpo) {
+                corpo.innerHTML = ativos.length ? ativos.map(function(x){
+                    return '<div class="promo-item-card" data-promo-id="'+comboEscSite(x.id)+'">'
+                    + '<div class="promo-item-header"><div class="promo-item-icon">🍕</div><div class="promo-item-title"><h3>'+comboEscSite(x.nome)+'</h3><span>'+comboEscSite(x.descricao||'')+'</span></div></div>'
+                    + (x.foto ? '<img src="'+comboEscSite(x.foto)+'" alt="'+comboEscSite(x.nome)+'" style="width:100%;border-radius:12px;margin:8px 0;" onerror="this.style.display=\'none\'">' : '')
+                    + '<ul class="promo-details">'+x.itens.map(function(it){return '<li><i class="fas fa-check-circle"></i> '+comboEscSite(it)+'</li>';}).join('')+'</ul>'
+                    + '<div class="promo-price-section">'+(x.precoAntigo>x.preco?'<div class="promo-price-old">De '+comboFmtSite(x.precoAntigo)+'</div>':'')
+                    + '<div class="promo-price-current"><small>R$</small> '+Number(x.preco).toFixed(2).replace('.',',')+'</div>'
+                    + (x.precoAntigo>x.preco?'<div class="promo-savings"><i class="fas fa-tag"></i> ECONOMIA DE '+comboFmtSite(x.precoAntigo-x.preco)+'</div>':'')+'</div>'
+                    + '<button class="promo-btn-add" onclick="startComboConfiguration(\''+x.id+'\')"><i class="fas fa-shopping-cart"></i> QUERO ESSE COMBO!</button></div>';
+                }).join('') : '<p style="text-align:center;padding:16px;">Nenhum combo disponível hoje.</p>';
+            }
+            return ativos;
+        }
+        window._testeCombosSite = { normalizar: normalizarCombosSite, ativos: combosAtivosHojeSite, render: renderCombosSite };
+        try { renderCombosSite(); } catch (e) {}
         function aplicarConfigLoja(dados) {
             if (!dados || typeof dados !== 'object') return;
             if (typeof dados.whatsappNumero === 'string' && dados.whatsappNumero.replace(/\D/g, '').length >= 10) {
@@ -9790,6 +9845,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
             if (typeof dados.nomePix === 'string' && dados.nomePix.trim()) CONFIG.nomePix = dados.nomePix.trim();
             if (typeof dados.bancoPix === 'string' && dados.bancoPix.trim()) CONFIG.bancoPix = dados.bancoPix.trim();
             if (typeof dados.promocaoAtiva === 'boolean') CONFIG.promocaoAtiva = dados.promocaoAtiva;
+            if (dados.combos !== undefined) { CONFIG.combos = normalizarCombosSite(dados.combos); try { renderCombosSite(); } catch (e) {} }
             if (typeof dados.promocaoTexto === 'string' && dados.promocaoTexto.trim()) CONFIG.promocaoTexto = dados.promocaoTexto.trim();
             if (typeof dados.precoTresSaboresGrande === 'number' && !isNaN(dados.precoTresSaboresGrande) && dados.precoTresSaboresGrande > 0) {
                 CONFIG.precoTresSaboresGrande = dados.precoTresSaboresGrande;
@@ -10376,6 +10432,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
     }
     
     function openPromoModal() {
+        try { if (!renderCombosSite().length) { showToast('Nenhum combo disponível hoje.', 'error'); return; } } catch (e) {}
         if (!CONFIG.promoCronometroAtiva) {
             // Cronômetro desligado: sem contagem nem expiração,
             // mas o Combo Família continua vendendo normalmente.
@@ -10487,18 +10544,27 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
     // ==========================================
     // SISTEMA DE CONFIGURAÇÃO DO COMBO - NOVO
     // ==========================================
-    function startComboConfiguration() {
-        // Fechar modal de promoção
+    function startComboConfiguration(comboId) {
+        var combo = combosAtivosHojeSite().filter(function(x){return x.id===comboId;})[0] || combosAtivosHojeSite()[0];
+        if (!combo) { showToast('Nenhum combo disponível hoje.', 'error'); return; }
         closePromoModal();
+        if (combo.tipo === 'pronto') { adicionarComboProntoSite(combo); return; }
         
         // Resetar estado do combo
         AppState.comboConfig = {
+            combo: combo,
             saboresCount: 0,
             selectedFlavors: [],
             selectedBorda: null,
             selectedRefri: null,
             step: 1
         };
+        var tituloCombo = document.querySelector('#comboConfigModal .combo-config-header h2');
+        if (tituloCombo) tituloCombo.innerHTML = '<i class="fas fa-fire"></i> Configurar ' + comboEscSite(combo.nome);
+        var tagPreco = document.querySelector('#comboConfigModal .combo-price-tag');
+        if (tagPreco) { tagPreco.textContent = comboFmtSite(combo.preco); tagPreco.setAttribute('data-preco-valor', combo.preco); }
+        document.querySelectorAll('.sabor-option-btn').forEach(function(btn){ btn.style.display = Number(btn.dataset.sabores) <= combo.maxSabores ? '' : 'none'; });
+        var passoPizza = document.querySelector('#comboStep1 h4'); if (passoPizza) passoPizza.innerHTML = '<i class="fas fa-pizza-slice"></i> Quantos sabores na Pizza ' + comboEscSite(combo.tamanho) + '?';
         
         // Renderizar grid de sabores (excluindo Califórnia id=0)
         renderComboFlavorGrid();
@@ -10519,7 +10585,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         const pizzas = CARDAPIO.filter(item => 
             precoNumero(item.precoGrande) > 0 && 
             item.id !== 0 && // Excluir Califórnia
-            precoNumero(item.precoGrande) <= 80 && // Combo Família: só pizzas de até R$ 80,00 (grande)
+            (!AppState.comboConfig.combo || !AppState.comboConfig.combo.precoMaxSabor || precoNumero(item.precoGrande) <= AppState.comboConfig.combo.precoMaxSabor) &&
             item.categoria !== 'bebidas' && 
             item.categoria !== 'doces'
         );
@@ -10600,6 +10666,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         if (AppState.comboConfig.selectedFlavors.length === maxSabores) {
             // Avançar para passo 3 (borda)
             setTimeout(() => {
+                if (AppState.comboConfig.combo && AppState.comboConfig.combo.borda === 'sem') { selectBordaCombo('sem'); return; }
                 AppState.comboConfig.step = 3;
                 document.getElementById('comboStep2').classList.add('completed');
                 document.getElementById('comboStep3').classList.add('active');
@@ -10638,8 +10705,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         document.getElementById('comboStep3').classList.add('completed');
         document.getElementById('comboStep4').classList.add('active');
         
-        // Refrigerante fixo do combo: Guaraná 1,5L (sem escolha)
-        selectRefriCombo('Guaraná Antarctica');
+        selectRefriCombo((AppState.comboConfig.combo && AppState.comboConfig.combo.bebida) || '');
     }
     
     function selectRefriCombo(refri) {
@@ -10657,98 +10723,57 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
     
     function showComboSummary() {
         const config = AppState.comboConfig;
-        
-        // Montar resumo
+        const combo = config.combo || comboPadraoSite();
         let summaryHtml = '';
-        
-        // Pizza
         const saborNames = config.selectedFlavors.map(f => f.nome).join(' + ');
-        summaryHtml += `
-            <div class="combo-summary-item">
-                <i class="fas fa-pizza-slice"></i>
-                <div>
-                    <strong>Pizza Grande (${config.saboresCount} sabor${config.saboresCount > 1 ? 'es' : ''})</strong><br>
-                    ${saborNames}
-                </div>
-            </div>
-        `;
-        
-        // Borda
-        const bordaName = config.selectedBorda === 'catupiry' ? 'Catupiry' : 'Cheddar';
-        summaryHtml += `
-            <div class="combo-summary-item">
-                <i class="fas fa-circle-notch"></i>
-                <div>
-                    <strong>Borda GRÁTIS</strong><br>
-                    ${bordaName}
-                </div>
-            </div>
-        `;
-        
-        // Refrigerante
-        summaryHtml += `
-            <div class="combo-summary-item">
-                <i class="fas fa-wine-bottle"></i>
-                <div>
-                    <strong>Refrigerante</strong><br>
-                    Guaraná 1,5L
-                </div>
-            </div>
-        `;
-        
+        summaryHtml += `<div class="combo-summary-item"><i class="fas fa-pizza-slice"></i><div><strong>Pizza ${comboEscSite(combo.tamanho)} (${config.saboresCount} sabor${config.saboresCount > 1 ? 'es' : ''})</strong><br>${comboEscSite(saborNames)}</div></div>`;
+        if (combo.borda !== 'sem') {
+            const bordaName = config.selectedBorda === 'catupiry' ? 'Catupiry' : 'Cheddar';
+            summaryHtml += `<div class="combo-summary-item"><i class="fas fa-circle-notch"></i><div><strong>Borda GRÁTIS</strong><br>${bordaName}</div></div>`;
+        }
+        if (combo.bebida) summaryHtml += `<div class="combo-summary-item"><i class="fas fa-wine-bottle"></i><div><strong>Bebida inclusa</strong><br>${comboEscSite(combo.bebida)}</div></div>`;
         document.getElementById('comboSummaryItems').innerHTML = summaryHtml;
+        var precoFinal = document.querySelector('.combo-final-price'); if (precoFinal) precoFinal.textContent = comboFmtSite(combo.preco);
         document.getElementById('comboSummary').style.display = 'block';
         document.getElementById('btnConfirmCombo').disabled = false;
-        
-        // Scroll para resumo
-        setTimeout(() => {
-            document.getElementById('comboSummary').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }, 100);
+        setTimeout(() => { document.getElementById('comboSummary').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 100);
     }
     
+    function adicionarComboProntoSite(combo) {
+        AppState.cart.push({ id: Utils.generateId(), nome: '🔥 ' + combo.nome.toUpperCase(), preco: combo.preco,
+            imagem: combo.foto || 'imagens/foto-todas.jpg', qty: 1,
+            obs: 'COMBO: ' + (combo.itens.join(' | ') || combo.descricao), isPromo: true, promoId: combo.id,
+            promoDescricao: combo.nome + (combo.descricao ? ' - ' + combo.descricao : ''), promoItens: combo.itens.slice(),
+            comboDetails: { comboId: combo.id, nome: combo.nome, sabores: [], borda: '', refri: combo.bebida || '', tamanho: combo.tamanho } });
+        saveCart(); renderCart(); criarConfete();
+        showToast('🎉 ' + combo.nome + ' adicionado ao carrinho!', 'success');
+        setTimeout(() => { toggleCart(); }, 500);
+    }
     function confirmComboToCart() {
         const config = AppState.comboConfig;
-        
-        // Criar item do combo para o carrinho
+        const combo = config.combo || comboPadraoSite();
         const saborNames = config.selectedFlavors.map(f => f.nome).join(' + ');
-        const bordaName = config.selectedBorda === 'catupiry' ? 'Catupiry' : 'Cheddar';
-        
+        const bordaName = combo.borda === 'sem' ? '' : (config.selectedBorda === 'catupiry' ? 'Catupiry' : 'Cheddar');
         const comboItem = {
             id: Utils.generateId(),
-            nome: `🔥 COMBO FAMÍLIA - Pizza Grande + Guaraná 1,5L + Borda Grátis`,
-            preco: 100.00,
-            imagem: "imagens/foto-todas.jpg",
+            nome: `🔥 ${combo.nome.toUpperCase()}${combo.descricao ? ' - ' + combo.descricao : ''}`,
+            preco: combo.preco,
+            imagem: combo.foto || 'imagens/foto-todas.jpg',
             qty: 1,
-            obs: `COMBO CONFIGURADO: Pizza: ${saborNames} | Borda: ${bordaName} | Refri: Guaraná 1,5L`,
+            obs: `COMBO CONFIGURADO: Pizza ${combo.tamanho}: ${saborNames}` + (bordaName ? ` | Borda: ${bordaName}` : '') + (combo.bebida ? ` | Bebida: ${combo.bebida}` : ''),
             isPromo: true,
-            promoId: 1,
-            promoDescricao: "Combo Família - Pizza Grande + Guaraná 1,5L + Borda Grátis",
-            promoItens: [
-                `Pizza Grande: ${saborNames} (${config.saboresCount} sabor${config.saboresCount > 1 ? 'es' : ''})`,
-                `Borda de ${bordaName} (GRÁTIS)`,
-                `Refrigerante: Guaraná 1,5L`
-            ],
-            comboDetails: {
-                sabores: config.selectedFlavors.map(f => f.nome),
-                borda: bordaName,
-                refri: config.selectedRefri
-            }
+            promoId: combo.id,
+            promoDescricao: combo.nome + (combo.descricao ? ' - ' + combo.descricao : ''),
+            promoItens: [ `Pizza ${combo.tamanho}: ${saborNames} (${config.saboresCount} sabor${config.saboresCount > 1 ? 'es' : ''})` ]
+                .concat(bordaName ? [`Borda de ${bordaName} (GRÁTIS)`] : [])
+                .concat(combo.bebida ? [`Bebida: ${combo.bebida}`] : []),
+            comboDetails: { comboId: combo.id, nome: combo.nome, sabores: config.selectedFlavors.map(f => f.nome), borda: bordaName, refri: combo.bebida || '', tamanho: combo.tamanho }
         };
-        
         AppState.cart.push(comboItem);
-        saveCart();
-        renderCart();
-        
-        // Efeito de confete
-        criarConfete();
-        
-        showToast('🎉 Combo Família adicionado ao carrinho!', 'success');
-        
-        // Fechar modal e abrir carrinho
+        saveCart(); renderCart(); criarConfete();
+        showToast('🎉 ' + combo.nome + ' adicionado ao carrinho!', 'success');
         closeComboConfigModal();
-        setTimeout(() => {
-            toggleCart();
-        }, 500);
+        setTimeout(() => { toggleCart(); }, 500);
     }
     
     function closeComboConfigModal(event) {
@@ -11298,7 +11323,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
     function nomeItemPresenca(item) {
         var nome = String((item && item.nome) || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
         if (item && item.comboDetails && Array.isArray(item.comboDetails.sabores) && item.comboDetails.sabores.length) {
-            nome = 'Combo Família (' + item.comboDetails.sabores.join(' / ') + ')';
+            nome = (item.comboDetails.nome || 'Combo Família') + ' (' + item.comboDetails.sabores.join(' / ') + ')';
         } else if (item && item.borda && !/sem borda/i.test(String(item.borda)) &&
                    nome.toLowerCase().indexOf(String(item.borda).toLowerCase()) < 0) {
             nome += /^Borda[: ]/.test(String(item.borda)) ? ' · ' + item.borda : ' · borda ' + item.borda;
@@ -12986,7 +13011,7 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
             <img src="${item.imagem}" data-foto-original="${item.imagem}" alt="${item.nome}" class="cart-item-image" 
                  onerror="fotoItemErro(this)" loading="lazy">
             <div class="cart-item-details">
-                <div class="cart-item-title">${item.isMultiFlavors ? (item.isMontarPizza ? 'Pizza Personalizada' : 'Pizza Multi-Sabores') : (item.isPromo ? 'COMBO PROMOCIONAL' : item.nome)}</div>
+                <div class="cart-item-title">${item.isMultiFlavors ? (item.isMontarPizza ? 'Pizza Personalizada' : 'Pizza Multi-Sabores') : (item.isPromo ? ((item.comboDetails && item.comboDetails.nome) || 'COMBO PROMOCIONAL') : item.nome)}</div>
                 ${flavorsHtml}
                 ${promoHtml}
                 ${item.tamanho ? `<div class="cart-item-size"><i class="fas fa-ruler"></i> ${item.tamanho}</div>` : ''}
