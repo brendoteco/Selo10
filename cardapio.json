@@ -76,8 +76,14 @@
     "categoria": "pizzas",
     "preco": 69.9,
     "descricao": "Molho, mussarela especial, calabresa, cebola, tomate, ovos ralado, presunto, azeitonas verdes e orégano.",
-    "imagem": "imagens/foto-todas.jpg",
+    "imagem": "imagens/1000542591-1797610060226.jpg",
     "destaque": false,
+    "imagemAtualizadaEm": 1797610263936,
+    "fotoPosicao": {
+      "x": 0,
+      "y": 82,
+      "zoom": 1
+    },
     "precoGrande": 75.9
   },
   {
@@ -156,8 +162,9 @@
     "categoria": "chef",
     "preco": 75.9,
     "descricao": "Molho, mussarela especial, frango, tomate, catupiry, alho frito, cream cheese, bacon e orégano.",
-    "imagem": "imagens/foto-todas.jpg",
+    "imagem": "imagens/1000541102-1797438856676.jpg",
     "destaque": false,
+    "imagemAtualizadaEm": 1797438862263,
     "precoGrande": 103.9
   },
   {
@@ -172,17 +179,6 @@
     "precoGrande": 89.9
   },
   {
-    "id": 16,
-    "pdvId": 4,
-    "nome": "Manú",
-    "categoria": "chef",
-    "preco": 79.9,
-    "descricao": "Molho, mussarela especial, peito de peru, maçã verde, catupiry, queijo parmesão e orégano.",
-    "imagem": "imagens/foto-todas.jpg",
-    "destaque": false,
-    "precoGrande": 88.9
-  },
-  {
     "id": 17,
     "pdvId": 5,
     "nome": "Lança Chamas",
@@ -192,17 +188,6 @@
     "imagem": "imagens/foto-todas.jpg",
     "destaque": false,
     "precoGrande": 69.9
-  },
-  {
-    "id": 18,
-    "pdvId": 6,
-    "nome": "São Paulo",
-    "categoria": "chef",
-    "preco": 78.9,
-    "descricao": "Molho, mussarela especial, peito de peru defumado, alho-poró, tomate cereja, manjericão, parmesão e orégano.",
-    "imagem": "imagens/foto-todas.jpg",
-    "destaque": false,
-    "precoGrande": 88.9
   },
   {
     "id": 19,
@@ -239,17 +224,6 @@
     "precoGrande": 62.9
   },
   {
-    "id": 22,
-    "pdvId": 23,
-    "nome": "Morango com Doce de Leite",
-    "categoria": "doces",
-    "preco": 79.9,
-    "descricao": "Mussarela especial, morangos selecionados, doce de leite.",
-    "imagem": "imagens/foto-todas.jpg",
-    "destaque": true,
-    "precoGrande": 89.9
-  },
-  {
     "id": 23,
     "pdvId": 24,
     "nome": "Chita Gostosa",
@@ -278,8 +252,9 @@
     "categoria": "doces",
     "preco": 69.9,
     "descricao": "Mussarela especial, chocolate e morango.",
-    "imagem": "imagens/foto-todas.jpg",
+    "imagem": "imagens/morango-selo10-1797437895284.jpg",
     "destaque": true,
+    "imagemAtualizadaEm": 1797438129247,
     "precoGrande": 72
   },
   {
@@ -287,7 +262,7 @@
     "pdvId": 27,
     "nome": "Coca-Cola 2L",
     "categoria": "bebidas",
-    "preco": 16,
+    "preco": 18,
     "descricao": "Refrigerante Coca-Cola original, 2 litros.",
     "imagem": "imagens/bebidas/coca-cola-2l.jpg",
     "destaque": false,
@@ -386,7 +361,7 @@
     "pdvId": 38,
     "nome": "Guaraná Antarctica 1,5L",
     "categoria": "bebidas",
-    "preco": 13,
+    "preco": 14,
     "descricao": "Refrigerante Guaraná Antarctica, 1,5 litro.",
     "imagem": "imagens/bebidas/1000537066.jpg",
     "destaque": false,
@@ -413,17 +388,7 @@
     "imagem": "imagens/1000539090.jpg",
     "destaque": false,
     "imagemAtualizadaEm": 1,
-    "precoGrande": 82.9
-  },
-  {
-    "id": 42,
-    "pdvId": 37,
-    "nome": "Coca-Cola 1,5L",
-    "categoria": "bebidas",
-    "preco": 15,
-    "descricao": "Refrigerante Coca-Cola, 1,5 litro.",
-    "imagem": "",
-    "destaque": false
+    "precoGrande": 88.9
   },
   {
     "id": 43,
@@ -436,16 +401,5 @@
     "destaque": false,
     "imagemAtualizadaEm": 1797154832319,
     "precoGrande": 69.9
-  },
-  {
-    "id": 44,
-    "pdvId": 1,
-    "nome": "Nossa Califórnia",
-    "categoria": "pizzas",
-    "preco": 86,
-    "descricao": "Pomodori pelati, lombo condimentado (levemente picante), cubos de abacaxi (glaceados com gengibre) cobertos com cream cheese e orégano.",
-    "imagem": "imagens/foto-todas.jpg",
-    "destaque": true,
-    "precoGrande": 96
   }
 ]
