@@ -137,6 +137,11 @@
       "distanciaKm": null
     },
     {
+      "area": "510",
+      "valor": 12,
+      "distanciaKm": null
+    },
+    {
       "area": "Ceilândia",
       "valor": 22,
       "distanciaKm": 10.8
@@ -254,5 +259,125 @@
   "linkSiteWhatsUrl": "",
   "avaliacaoGoogleAtivo": true,
   "avaliacaoGoogleTexto": "⭐ Gostou? Avalie a gente no Google:",
-  "avaliacaoGoogleUrl": "https://share.google/CTqu376ssZKnMm5pb"
+  "avaliacaoGoogleUrl": "https://share.google/CTqu376ssZKnMm5pb",
+  "jogoGuaranaChancesIniciais": 1,
+  "jogoPizzaChancesIniciais": 0,
+  "combos": [
+    {
+      "id": "combo-familia",
+      "nome": "Combo Família",
+      "descricao": "Pizza Grande + Guaraná 1,5L + Borda Grátis",
+      "preco": 100,
+      "precoAntigo": 120,
+      "itens": [
+        "1 Pizza Grande (sabores até R$ 80,00*)",
+        "1 Guaraná 1,5L",
+        "Borda Recheada GRÁTIS (Catupiry ou Cheddar)",
+        "Entrega rápida na sua casa"
+      ],
+      "tipo": "configuravel",
+      "tamanho": "Grande",
+      "maxSabores": 3,
+      "precoMaxSabor": 80,
+      "borda": "gratis",
+      "bebida": "Guaraná 1,5L",
+      "foto": "imagens/foto-todas.jpg",
+      "dias": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "ativo": true
+    }
+  ],
+  "videosAtivo": true,
+  "videos": [
+    {
+      "id": "video-eucalipto",
+      "titulo": "Pizza",
+      "url": "https://brendoteco.github.io/Selo10/videos/1000542271-mxsaz6wz.mp4",
+      "ativo": true
+    },
+    {
+      "id": "video-mxsay7t4",
+      "titulo": "Pizza",
+      "url": "https://brendoteco.github.io/Selo10/videos/1000542273-mxsay4lc.mp4",
+      "ativo": true
+    },
+    {
+      "id": "video-mxsazyf2",
+      "titulo": "Pizza",
+      "url": "https://brendoteco.github.io/Selo10/videos/1000542270-mxsazv5i.mp4",
+      "ativo": true
+    },
+    {
+      "id": "video-mxt8rrwm",
+      "titulo": "Pizza",
+      "url": "https://brendoteco.github.io/Selo10/videos/1000404097-mxt8rpnn.mp4",
+      "ativo": true
+    }
+  ],
+  "videosQtd": 4,
+  "videosTopoAtivo": true,
+  "videosTopo": [
+    {
+      "id": "video-mxsdbxwy",
+      "titulo": "Forno",
+      "url": "https://brendoteco.github.io/Selo10/videos/img-8651-mxsdbrmq.mov",
+      "ativo": true
+    },
+    {
+      "id": "video-mxsdrxvy",
+      "titulo": "Pizza",
+      "url": "https://brendoteco.github.io/Selo10/videos/1000542317-mxsdrv4r.mp4",
+      "ativo": true
+    },
+    {
+      "id": "video-mxse7z6w",
+      "titulo": "Pizza",
+      "url": "https://brendoteco.github.io/Selo10/videos/1000542319-mxt9ejc7.mp4",
+      "ativo": true
+    },
+    {
+      "id": "video-mxt8qour",
+      "titulo": "Pizza",
+      "url": "https://brendoteco.github.io/Selo10/videos/1000404075-mxt8qlzz.mp4",
+      "ativo": true
+    }
+  ],
+  "videosTopoQtd": 4,
+  "tema": "natal",
+  "mostrarHorarioAgendado": true,
+  "bloquearEventoHorario": true,
+  "umToqueAtivo": true,
+  "umToqueSabores": [
+    {
+      "id": 11,
+      "nome": "Calabresa"
+    },
+    {
+      "id": 7,
+      "nome": "Da Vovó"
+    },
+    {
+      "id": 2,
+      "nome": "Frango/Cream"
+    }
+  ],
+  "meioMeioAtivo": true,
+  "meioMeioSabores": [
+    {
+      "id": 11,
+      "nome": "Calabresa"
+    },
+    {
+      "id": 17,
+      "nome": "Frango Catupiry"
+    }
+  ],
+  "whatsPrimeiraTelaAtivo": true
 }
