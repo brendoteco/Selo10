@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<!-- VERSAO: 2026-12-19-preco-protecao -->
+<!-- VERSAO: 2026-12-20-trocar-frango -->
 <html lang="pt-BR">
 <head>
-<!-- VERSAO: 2026-12-19-preco-protecao -->
+<!-- VERSAO: 2026-12-20-trocar-frango -->
 <meta name="google-site-verification" content="rysdLlAvv_n_XOS36FvHldvfS84Sx25toy7FNlZxNlM" />
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=selo10*/
 (function(){var SYS='selo10',K='guardiao_'+SYS+'_',BASE='https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/erros/'+SYS+'/';
@@ -13444,10 +13444,18 @@ document.addEventListener('DOMContentLoaded',function(){enviarFila();
         var lista = (typeof CARDAPIO !== 'undefined' && Array.isArray(CARDAPIO)) ? CARDAPIO : [];
         var achada = null;
         if (id !== undefined && id !== null && id !== '') {
+            // id do site manda: pdvId de outra pizza pode ser igual
+            // (Frango Catupiry id 10 x Marguerita pdvId 10) e a busca
+            // junta resolvia o sabor trocado com o nome da outra.
             achada = lista.filter(function (p) {
-                return p && (String(p.id) === String(id) ||
-                    (p.pdvId !== undefined && p.pdvId !== null && String(p.pdvId) === String(id)));
+                return p && String(p.id) === String(id);
             })[0];
+            if (!achada) {
+                achada = lista.filter(function (p) {
+                    return p && p.pdvId !== undefined && p.pdvId !== null &&
+                        String(p.pdvId) === String(id);
+                })[0];
+            }
         }
         if (!achada && nome) {
             achada = lista.filter(function (p) {
@@ -27361,7 +27369,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{if('serviceW
 <script>/* Auto-atualizacao do site: versao nova publicada entra sozinha,
    sem recarregar no meio do pedido (carrinho/checkout/digitando espera). */
 (function(){
- var SELO10_VERSAO_ATUAL='2026-12-19-preco-protecao';
+ var SELO10_VERSAO_ATUAL='2026-12-20-trocar-frango';
  var checadaEm=0;
  function ocupado(){
   try{var c=JSON.parse(localStorage.getItem('pizzaria_cart')||'[]');if(Array.isArray(c)&&c.length)return true;}catch(e){}
