@@ -179,6 +179,17 @@
     "precoGrande": 89.9
   },
   {
+    "id": 16,
+    "pdvId": 4,
+    "nome": "Manú",
+    "categoria": "chef",
+    "preco": 79.9,
+    "descricao": "Molho, mussarela especial, peito de peru, maçã verde, catupiry, queijo parmesão e orégano.",
+    "imagem": "imagens/foto-todas.jpg",
+    "destaque": false,
+    "precoGrande": 88.9
+  },
+  {
     "id": 17,
     "pdvId": 5,
     "nome": "Lança Chamas",
@@ -190,14 +201,32 @@
     "precoGrande": 69.9
   },
   {
+    "id": 18,
+    "pdvId": 6,
+    "nome": "São Paulo",
+    "categoria": "chef",
+    "preco": 78.9,
+    "descricao": "Molho, mussarela especial, peito de peru defumado, alho-poró, tomate cereja, manjericão, parmesão e orégano.",
+    "imagem": "imagens/1000541129-1797439302733.jpg",
+    "destaque": false,
+    "imagemAtualizadaEm": 1797439307489,
+    "precoGrande": 88.9
+  },
+  {
     "id": 19,
     "pdvId": 7,
     "nome": "Da Vovó",
     "categoria": "chef",
     "preco": 69.9,
     "descricao": "Molho, frango desfiado regado com tempero da vovó, coberto com catupiry, parmesão e orégano.",
-    "imagem": "imagens/foto-todas.jpg",
+    "imagem": "imagens/1000543703-1797785799948.jpg",
     "destaque": false,
+    "imagemAtualizadaEm": 1797785838200,
+    "fotoPosicao": {
+      "x": 43,
+      "y": 95,
+      "zoom": 1
+    },
     "precoGrande": 79.9
   },
   {
@@ -222,6 +251,17 @@
     "destaque": true,
     "imagemAtualizadaEm": 1,
     "precoGrande": 62.9
+  },
+  {
+    "id": 22,
+    "pdvId": 23,
+    "nome": "Morango com Doce de Leite",
+    "categoria": "doces",
+    "preco": 79.9,
+    "descricao": "Mussarela especial, morangos selecionados, doce de leite.",
+    "imagem": "imagens/foto-todas.jpg",
+    "destaque": false,
+    "precoGrande": 89.9
   },
   {
     "id": 23,
@@ -379,8 +419,25 @@
     "imagemAtualizadaEm": 1
   },
   {
-    "id": 41,
-    "pdvId": 39,
+    "id": 44,
+    "pdvId": 1,
+    "nome": "Nossa Califórnia",
+    "categoria": "pizzas",
+    "preco": 86,
+    "descricao": "Pomodori pelati, lombo condimentado (levemente picante), cubos de abacaxi (glaceados com gengibre) cobertos com cream cheese e orégano.",
+    "imagem": "imagens/1000345059-1797615131883.jpg",
+    "destaque": false,
+    "imagemAtualizadaEm": 1797616369091,
+    "fotoPosicao": {
+      "x": 40,
+      "y": 28,
+      "zoom": 1
+    },
+    "precoGrande": 96
+  },
+  {
+    "id": 45,
+    "pdvId": 41,
     "nome": "Calabresa Ricota",
     "categoria": "pizzas",
     "preco": 72.9,
@@ -391,8 +448,8 @@
     "precoGrande": 88.9
   },
   {
-    "id": 43,
-    "pdvId": 40,
+    "id": 46,
+    "pdvId": 42,
     "nome": "Frango catupiry Tradicional",
     "categoria": "pizzas",
     "preco": 65.9,
