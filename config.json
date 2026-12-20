@@ -22,11 +22,6 @@
       "distanciaKm": 1.3
     },
     {
-      "area": "Q 107",
-      "valor": 7,
-      "distanciaKm": null
-    },
-    {
       "area": "Q 200",
       "valor": 6,
       "distanciaKm": 1.3
@@ -38,7 +33,7 @@
     },
     {
       "area": "Q 204",
-      "valor": 3,
+      "valor": 4,
       "distanciaKm": 0.4
     },
     {
@@ -127,21 +122,6 @@
       "distanciaKm": 1.7
     },
     {
-      "area": "109",
-      "valor": 9,
-      "distanciaKm": null
-    },
-    {
-      "area": "306",
-      "valor": 7,
-      "distanciaKm": null
-    },
-    {
-      "area": "510",
-      "valor": 12,
-      "distanciaKm": null
-    },
-    {
       "area": "Ceilândia",
       "valor": 22,
       "distanciaKm": 10.8
@@ -150,11 +130,6 @@
       "area": "Gama",
       "valor": 22,
       "distanciaKm": 12.2
-    },
-    {
-      "area": "Monjolo",
-      "valor": 10,
-      "distanciaKm": null
     },
     {
       "area": "Núcleo Bandeirante",
@@ -173,7 +148,7 @@
     },
     {
       "area": "Samambaia",
-      "valor": 14,
+      "valor": 9,
       "distanciaKm": 4.1
     },
     {
@@ -250,8 +225,20 @@
   },
   "promoTresSaboresFora": [
     {
-      "id": 0,
-      "nome": ""
+      "id": 23,
+      "nome": "Morango com Doce de Leite"
+    },
+    {
+      "id": 39,
+      "nome": "Mineiro de Botas"
+    },
+    {
+      "id": 40,
+      "nome": "27.Camarão"
+    },
+    {
+      "id": 1,
+      "nome": "Nossa Califórnia"
     }
   ],
   "linkSiteWhatsAtivo": true,
