@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<!-- VERSAO: 2026-12-22-loja-dias -->
+<!-- VERSAO: 2026-12-23-icone-agendar -->
 <html lang="pt-BR">
 <head>
-<!-- VERSAO: 2026-12-22-loja-dias -->
+<!-- VERSAO: 2026-12-23-icone-agendar -->
 <meta name="google-site-verification" content="rysdLlAvv_n_XOS36FvHldvfS84Sx25toy7FNlZxNlM" />
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=selo10*/
 (function(){var SYS='selo10',K='guardiao_'+SYS+'_',BASE='https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/erros/'+SYS+'/';
@@ -11603,7 +11603,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         var btnCheckout = document.querySelector('.btn-checkout');
         if (btnCheckout) btnCheckout.innerHTML = isOpen
             ? '<i class="fab fa-whatsapp"></i> Finalizar Pedido'
-            : '<i class="fab fa-calendar-check"></i> Agendar e pagar adiantado (loja fechada)';
+            : '<i class="fas fa-calendar-check"></i> Agendar e pagar adiantado (loja fechada)';
         
         if (isOpen && CONFIG.lojaManual !== 'aberta' && (closeTime - currentTime) < 30) {
             showToast('⚠️ Estamos próximos do horário de fechamento!', 'error');
@@ -27772,7 +27772,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{if('serviceW
 <script>/* Auto-atualizacao do site: versao nova publicada entra sozinha,
    sem recarregar no meio do pedido (carrinho/checkout/digitando espera). */
 (function(){
- var SELO10_VERSAO_ATUAL='2026-12-22-loja-dias';
+ var SELO10_VERSAO_ATUAL='2026-12-23-icone-agendar';
  var checadaEm=0;
  function ocupado(){
   try{var c=JSON.parse(localStorage.getItem('pizzaria_cart')||'[]');if(Array.isArray(c)&&c.length)return true;}catch(e){}
