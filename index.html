@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<!-- VERSAO: 2026-12-23-evento-taxa-combinar -->
+<!-- VERSAO: 2026-12-25-3sabores-confirmar -->
 <html lang="pt-BR">
 <head>
-<!-- VERSAO: 2026-12-23-evento-taxa-combinar -->
+<!-- VERSAO: 2026-12-25-3sabores-confirmar -->
 <meta name="google-site-verification" content="rysdLlAvv_n_XOS36FvHldvfS84Sx25toy7FNlZxNlM" />
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=selo10*/
 (function(){var SYS='selo10',K='guardiao_'+SYS+'_',BASE='https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/erros/'+SYS+'/';
@@ -12791,7 +12791,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         }, AppState.multiFlavorsState.borda);
         
         document.getElementById('multiFlavorsSummary').style.display = 'none';
-        document.getElementById('btnConfirmMulti').disabled = false;
+        document.getElementById('btnConfirmMulti').disabled = (maxFlavors === 3);
         document.getElementById('modalObsMulti').value = '';
         
         document.getElementById('multiFlavorsModal').classList.add('active');
@@ -12834,7 +12834,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             flavorCard.innerHTML = `
                 <h4>${pizza.nome}</h4>
                 <p>${String(pizza.descricao || '').substring(0, 60)}${String(pizza.descricao || '').length > 60 ? '...' : ''}</p>
-                <div class="price">${htmlPrecoCardapio(price, 'pizza')}</div>
+                <div class="price">${htmlPrecoCardapio(price, 'pizza')} <small>(${AppState.multiFlavorsState.tamanho === 'media' ? 'Média' : 'Grande'})</small></div>
                 ${foraPromo ? '<div style="font-size:11px;font-weight:800;color:#E74C3C;">🚫 Fora da promoção</div>' : ''}
             `;
             
@@ -12871,7 +12871,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         }
         
         updateMultiFlavorsPrice();
-        document.getElementById('btnConfirmMulti').disabled = false;
+        document.getElementById('btnConfirmMulti').disabled = (AppState.multiFlavorsState.maxFlavors === 3 && !AppState.multiFlavorsState.thirdFlavor);
     }
 
     function selectThirdFlavor(flavor) {
@@ -12888,12 +12888,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         });
         
         document.getElementById('step3').className = 'flavor-step completed';
+        document.getElementById('btnConfirmMulti').disabled = false;
         updateMultiFlavorsPrice();
     }
 
     function skipThirdFlavor() {
         AppState.multiFlavorsState.thirdFlavor = null;
         document.getElementById('step3').className = 'flavor-step completed';
+        document.getElementById('btnConfirmMulti').disabled = false;
         updateMultiFlavorsPrice();
     }
 
@@ -12903,7 +12905,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         let pizzaPrice;
         let calcHtml = '';
         
-        if (AppState.multiFlavorsState.tamanho === 'grande' && AppState.multiFlavorsState.maxFlavors === 3) {
+        if (AppState.multiFlavorsState.tamanho === 'grande' && AppState.multiFlavorsState.maxFlavors === 3 && AppState.multiFlavorsState.thirdFlavor) {
             pizzaPrice = CONFIG.precoTresSaboresGrande;
             calcHtml = `Pizza Grande 3 Sabores (preço fixo): ${htmlPrecoCardapio(pizzaPrice, 'pizza')}<br>`;
         } else {
@@ -12960,7 +12962,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         
         let pizzaPrice;
         
-        if (AppState.multiFlavorsState.tamanho === 'grande' && AppState.multiFlavorsState.maxFlavors === 3) {
+        if (AppState.multiFlavorsState.tamanho === 'grande' && AppState.multiFlavorsState.maxFlavors === 3 && AppState.multiFlavorsState.thirdFlavor) {
             pizzaPrice = CONFIG.precoTresSaboresGrande;
         } else {
             const basePrice = AppState.multiFlavorsState.tamanho === 'media' ? 
@@ -13002,7 +13004,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             obs: obsMulti,
             isMultiFlavors: true,
             isThreeFlavors: !!AppState.multiFlavorsState.thirdFlavor,
-            isPrecoFixo: AppState.multiFlavorsState.tamanho === 'grande' && AppState.multiFlavorsState.maxFlavors === 3,
+            isPrecoFixo: AppState.multiFlavorsState.tamanho === 'grande' && AppState.multiFlavorsState.maxFlavors === 3 && !!AppState.multiFlavorsState.thirdFlavor,
             flavors: flavorNames,
             tamanho: tamanhoText,
             borda: AppState.multiFlavorsState.borda.nome,
@@ -13727,7 +13729,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     function saboresCarrinhoPreco(item, pizzas) {
         var grande = /grande/i.test(String(item.tamanho || ''));
         var todosNaPromo = pizzas.every(function (p) { return !promoTresSaborFora(p); });
-        if (grande && pizzas.length >= 2 && (pizzas.length === 3 || item.isPrecoFixo) &&
+        if (grande && pizzas.length === 3 &&
             todosNaPromo && typeof promoTresDisponivel === 'function' && promoTresDisponivel()) {
             return { pizza: precoNumero(CONFIG.precoTresSaboresGrande), fixo: true };
         }
@@ -17555,7 +17557,7 @@ function syncOrderHistoryPrices() {
                     let precoAtualizado = 0;
 
                     // Se for pizza de 3 sabores grande com preço fixo
-                    if (item.isPrecoFixo && item.tamanho === 'Grande') {
+                    if (item.isPrecoFixo && item.tamanho === 'Grande' && ((item.flavorIds||item.flavors||[]).length === 3)) {
                         precoAtualizado = CONFIG.precoTresSaboresGrande;
                     } else {
                         // Para 2 sabores: pegar o maior preço dos sabores atuais
@@ -17965,7 +17967,7 @@ function initLastOrders() {
                     let precoAtualizado = 0;
 
                     // Se for pizza de 3 sabores grande com preço fixo
-                    if (item.isPrecoFixo && item.tamanho === 'Grande') {
+                    if (item.isPrecoFixo && item.tamanho === 'Grande' && ((item.flavorIds||item.flavors||[]).length === 3)) {
                         precoAtualizado = CONFIG.precoTresSaboresGrande;
                     } else {
                         // Para 2 sabores: pegar o maior preço dos sabores atuais
@@ -18104,8 +18106,8 @@ function initLastOrders() {
                         precoFinal = item.preco;
                     }
 
-                    // Se for multi-sabores com preço fixo
-                    if (item.isPrecoFixo) {
+                    // Se for multi-sabores com preço fixo (só 3 sabores)
+                    if (item.isPrecoFixo && ((item.flavorIds||item.flavors||[]).length === 3)) {
                         precoFinal = CONFIG.precoTresSaboresGrande;
                         if (item.bordaPreco) precoFinal += item.bordaPreco;
                         if (item.adicionaisPreco) precoFinal += item.adicionaisPreco;
@@ -18294,7 +18296,7 @@ function closeLastOrdersModal() {
 
         let pizzaPrice;
 
-        if (AppState.multiFlavorsState.tamanho === 'grande' && AppState.multiFlavorsState.maxFlavors === 3) {
+        if (AppState.multiFlavorsState.tamanho === 'grande' && AppState.multiFlavorsState.maxFlavors === 3 && AppState.multiFlavorsState.thirdFlavor) {
             pizzaPrice = CONFIG.precoTresSaboresGrande;
         } else {
             const basePrice = AppState.multiFlavorsState.tamanho === 'media' ? 
@@ -18336,7 +18338,7 @@ function closeLastOrdersModal() {
             obs: obsMulti,
             isMultiFlavors: true,
             isThreeFlavors: !!AppState.multiFlavorsState.thirdFlavor,
-            isPrecoFixo: AppState.multiFlavorsState.tamanho === 'grande' && AppState.multiFlavorsState.maxFlavors === 3,
+            isPrecoFixo: AppState.multiFlavorsState.tamanho === 'grande' && AppState.multiFlavorsState.maxFlavors === 3 && !!AppState.multiFlavorsState.thirdFlavor,
             flavors: flavorNames,
             flavorIds: [
                 AppState.multiFlavorsState.baseItem.id,
@@ -19476,7 +19478,7 @@ function closeLastOrdersModal() {
         if (!st || !st.secondFlavor) return;
 
         let pizzaPrice;
-        if (st.tamanho === 'grande' && st.maxFlavors === 3) {
+        if (st.tamanho === 'grande' && st.maxFlavors === 3 && st.thirdFlavor) {
             pizzaPrice = CONFIG.precoTresSaboresGrande;
         } else {
             const pick = f => st.tamanho === 'media' ? f.preco : f.precoGrande;
@@ -27777,7 +27779,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{if('serviceW
 <script>/* Auto-atualizacao do site: versao nova publicada entra sozinha,
    sem recarregar no meio do pedido (carrinho/checkout/digitando espera). */
 (function(){
- var SELO10_VERSAO_ATUAL='2026-12-23-evento-taxa-combinar';
+ var SELO10_VERSAO_ATUAL='2026-12-25-3sabores-confirmar';
  var checadaEm=0;
  function ocupado(){
   try{var c=JSON.parse(localStorage.getItem('pizzaria_cart')||'[]');if(Array.isArray(c)&&c.length)return true;}catch(e){}
