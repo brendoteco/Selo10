@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<!-- VERSAO: 2026-12-25-3sabores-confirmar -->
+<!-- VERSAO: 2026-12-26-site-leve -->
 <html lang="pt-BR">
 <head>
-<!-- VERSAO: 2026-12-25-3sabores-confirmar -->
+<!-- VERSAO: 2026-12-26-site-leve -->
 <meta name="google-site-verification" content="rysdLlAvv_n_XOS36FvHldvfS84Sx25toy7FNlZxNlM" />
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=selo10*/
 (function(){var SYS='selo10',K='guardiao_'+SYS+'_',BASE='https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/erros/'+SYS+'/';
@@ -154,7 +154,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://www.gstatic.com">
-    <link rel="dns-prefetch" href="https://pizza-perfect-de5ba-default-rtdb.firebaseio.com">
+    <link rel="preconnect" href="https://pizza-perfect-de5ba-default-rtdb.firebaseio.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -18732,7 +18732,7 @@ function closeLastOrdersModal() {
             // Intervalo sempre ligado: se o dono ligar/desligar ou
             // mudar o horário no PDV, o site acompanha ao vivo.
             updateSelfieBanner();
-            if (!selfieIntervalId) selfieIntervalId = setInterval(updateSelfieBanner, 1000);
+            if (!selfieIntervalId) selfieIntervalId = setInterval(function(){ if(!document.hidden) updateSelfieBanner(); }, 1000);
         }
         window._atualizarSelfiePromo = updateSelfieBanner;
 
@@ -27414,7 +27414,7 @@ if(window.requestIdleCallback)setTimeout(function(){requestIdleCallback(ocioso,{
         vendaBuscarStats();
         // Acompanha config/cardápio do recheck de 60s (e o relógio
         // do horário) sem recarregar e sem tocar no carrinho.
-        setInterval(vendaAtualizar, 10000);
+        setInterval(function(){ if(!document.hidden) vendaAtualizar(); }, 10000);
         window._testeVendaPrimeiraTela = {
             oferta: vendaOferta, menorTaxa: vendaMenorTaxa,
             campeas: vendaCampeas, horarioTexto: vendaHorarioTexto,
@@ -27771,7 +27771,7 @@ if(window.requestIdleCallback)setTimeout(function(){requestIdleCallback(ocioso,{
     }
     alternarBotoesFlutuantes(false); // nasce fechado: só o principal
     window.addEventListener('resize', agendarAplicacao);
-    setInterval(aplicarBotoesFlutuantes, 5000);
+    setInterval(function(){ if(!document.hidden) aplicarBotoesFlutuantes(); }, 5000);
 })();
 </script>
 <script>/* Cache da abertura (sw.js ao lado da pagina; sem ele, nada muda) */
@@ -27779,7 +27779,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{if('serviceW
 <script>/* Auto-atualizacao do site: versao nova publicada entra sozinha,
    sem recarregar no meio do pedido (carrinho/checkout/digitando espera). */
 (function(){
- var SELO10_VERSAO_ATUAL='2026-12-25-3sabores-confirmar';
+ var SELO10_VERSAO_ATUAL='2026-12-26-site-leve';
  var checadaEm=0;
  function ocupado(){
   try{var c=JSON.parse(localStorage.getItem('pizzaria_cart')||'[]');if(Array.isArray(c)&&c.length)return true;}catch(e){}
@@ -27975,7 +27975,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{if('serviceW
     }
     // Rede de segurança: se alguma abertura escapar do observador,
     // a conferência periódica põe no histórico do mesmo jeito.
-    setInterval(sincronizar, 800);
+    setInterval(function(){ if(!document.hidden) sincronizar(); }, 800);
     sincronizar();
     window._testeBotaoVoltar = {
         pilha: function () { return pilha.slice(); },
