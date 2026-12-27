@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<!-- VERSAO: 2026-12-27-pedir-com-ia -->
+<!-- VERSAO: 2026-12-27-pedir-com-ia-atualiza2 -->
 <html lang="pt-BR">
 <head>
-<!-- VERSAO: 2026-12-27-pedir-com-ia -->
+<!-- VERSAO: 2026-12-27-pedir-com-ia-atualiza2 -->
 <meta name="google-site-verification" content="rysdLlAvv_n_XOS36FvHldvfS84Sx25toy7FNlZxNlM" />
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=selo10*/
 (function(){var SYS='selo10',K='guardiao_'+SYS+'_',BASE='https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/erros/'+SYS+'/';
@@ -27942,7 +27942,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{if('serviceW
 <script>/* Auto-atualizacao do site: versao nova publicada entra sozinha,
    sem recarregar no meio do pedido (carrinho/checkout/digitando espera). */
 (function(){
- var SELO10_VERSAO_ATUAL='2026-12-27-pedir-com-ia';
+ var SELO10_VERSAO_ATUAL='2026-12-27-pedir-com-ia-atualiza2';
  var checadaEm=0;
  function ocupado(){
   try{var c=JSON.parse(localStorage.getItem('pizzaria_cart')||'[]');if(Array.isArray(c)&&c.length)return true;}catch(e){}
@@ -27953,22 +27953,26 @@ window.addEventListener('load',function(){setTimeout(function(){try{if('serviceW
  }
  function verificar(){
   if(!window.fetch||document.hidden)return;
-  if(Date.now()-checadaEm<5*60*1000)return;
+  if(Date.now()-checadaEm<20*1000)return;
   checadaEm=Date.now();
   fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}})
    .then(function(r){return r.text();})
    .then(function(txt){
     var m=txt.match(/VERSAO:\s*([A-Za-z0-9._-]+)/);
     if(!m||m[1]===SELO10_VERSAO_ATUAL)return;
-    try{if(sessionStorage.getItem('selo10_versao_tentou')===m[1])return;}catch(e){}
-    if(ocupado()){checadaEm=0;return;}
-    try{sessionStorage.setItem('selo10_versao_tentou',m[1]);}catch(e){}
+    try{var tentou=(sessionStorage.getItem('selo10_versao_tentou')||'').split('|');
+     if(tentou[0]===m[1]&&Date.now()-(parseInt(tentou[1],10)||0)<2*60*1000)return;}catch(e){}
+    if(ocupado()){checadaEm=0;setTimeout(verificar,20000);return;}
+    try{sessionStorage.setItem('selo10_versao_tentou',m[1]+'|'+Date.now());}catch(e){}
     try{var u=new URL(location.href);u.searchParams.set('atualiza',m[1]);location.replace(u.href);}catch(e){location.reload();}
    }).catch(function(){});
  }
- setInterval(verificar,15*60*1000);
- setTimeout(verificar,90000);
+ setInterval(verificar,60*1000);
+ setTimeout(verificar,3000);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)verificar();});
+ window.addEventListener('focus',verificar);
+ window.addEventListener('pageshow',verificar);
+ window.addEventListener('online',verificar);
 })();
 </script>
 <script>
